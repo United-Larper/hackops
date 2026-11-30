@@ -7,6 +7,8 @@ services:
     plan: free
     region: singapore
     branch: main
+    # Deploy each push to main only after its GitHub checks (.github/workflows/check.yml) pass.
+    autoDeployTrigger: checksPass
     buildCommand: npm install -g pnpm@10.34.7 && pnpm install --frozen-lockfile && pnpm build
     startCommand: node scripts/start-hosted.mjs
     envVars:
