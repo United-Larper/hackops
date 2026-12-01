@@ -76,11 +76,6 @@ export default async function Overview({ params }: { params: Promise<{ id: strin
           ) : (
             <p className="mt-2 text-[15px] text-muted">No decision note yet.</p>
           )}
-          {h.fit && h.fit.reasons.length > 0 && (
-            <p className="mt-4 border-t border-line pt-3 text-[13px] text-muted">
-              Fit <span className="font-display text-base font-bold text-text">{h.fit.score}</span> · {h.fit.reasons.join(" · ")}
-            </p>
-          )}
         </section>
         <Suspense fallback={<WinnersLoading />}>
           <Winners id={h.id} />

@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { MemberDto, TeamWorkloadDto, WorkloadRow } from "@hackops/shared";
+import { Accountable } from "@/components/accountable";
 import { Icon } from "@/components/icon";
 import { EmptyState, PageHeader } from "@/components/shell/page-header";
 import { api, ApiError } from "@/lib/api";
@@ -26,18 +27,11 @@ export default async function TeamPage() {
 
   return (
     <>
-      <PageHeader
-        title="Team"
-        action={
-          <Link href="/team/new" className="btn btn-primary">
-            <Icon name="plus" size={16} /> Add member
-          </Link>
-        }
-      />
+      <PageHeader title="Team" />
       {error ? (
         <EmptyState title="Team unavailable">{error}</EmptyState>
       ) : members.length === 0 ? (
-        <EmptyState title="No members yet">Add each member with their skills and preferred roles. Their workload across active hackathons and who is accountable for what will show up here.</EmptyState>
+        <EmptyState title="No members yet">Members are added in the database: <code>pnpm --filter api add-member "Name" email</code>. Their workload across active hackathons and who is accountable for what will show up here.</EmptyState>
       ) : (
         <>
           <section aria-labelledby="members-h" className="flex flex-col gap-3">
@@ -96,6 +90,7 @@ function MemberRow({ m, row, title }: { m: MemberDto; row?: WorkloadRow; title: 
   );
 }
 
+/** Members down the side, active hackathons across: each cell is the member's role, with a star for the one accountable person. */
 function Grid({ members, work, rows }: { members: MemberDto[]; work: TeamWorkloadDto; rows: Map<string, WorkloadRow> }) {
   const cell = (memberId: string, hackathonId: string) => rows.get(memberId)?.hackathons.find((x) => x.id === hackathonId);
   return (
@@ -142,9 +137,9 @@ function Grid({ members, work, rows }: { members: MemberDto[]; work: TeamWorkloa
                     return (
                       <td key={h.id} className="px-3 py-2.5">
                         {c ? (
-                          <span>
+                          <span className="flex items-center gap-1.5">
                             {ROLE_LABEL[c.role]}
-                            {c.accountable && <span className="text-muted"> · Accountable</span>}
+                            {c.accountable && <Accountable />}
                           </span>
                         ) : (
                           <span className="text-muted"><span aria-hidden>·</span><span className="sr-only">Not on this team</span></span>

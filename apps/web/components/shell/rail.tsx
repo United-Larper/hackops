@@ -24,7 +24,7 @@ function useActive() {
   return (href: string) => path === href || path.startsWith(`${href}/`);
 }
 
-/** Desktop navigation: the ink rail with signed-in member controls at its foot. */
+/** Desktop navigation: the ink rail, with who is signed in at its foot. */
 export function Rail({ me }: { me: MemberRefDto | null }) {
   const active = useActive();
   return (

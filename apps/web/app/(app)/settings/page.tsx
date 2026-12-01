@@ -2,7 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import type { CategoryDto, MeDto, MemberDto, TeamDto } from "@hackops/shared";
+import type { MeDto, MemberDto, TeamDto } from "@hackops/shared";
 import { Icon } from "@/components/icon";
 import { EmptyState, PageHeader } from "@/components/shell/page-header";
 import { api, ApiError } from "@/lib/api";
@@ -27,11 +27,10 @@ export default async function SettingsPage() {
   let team: TeamDto | null = null;
   let me: MeDto | null = null;
   let members: MemberDto[] = [];
-  let categories: CategoryDto[] = [];
   let error: string | null = null;
   try {
-    [team, members, categories, me] = await Promise.all([
-      api<TeamDto | null>("/team"), api<MemberDto[]>("/members"), api<CategoryDto[]>("/categories"), api<MeDto>("/auth/me"),
+    [team, members, me] = await Promise.all([
+      api<TeamDto | null>("/team"), api<MemberDto[]>("/members"), api<MeDto>("/auth/me"),
     ]);
   } catch (e) {
     unstable_rethrow(e); // let the sign-in redirect through
@@ -69,7 +68,7 @@ export default async function SettingsPage() {
                 Public portfolio <Icon name="arrow-right" size={13} className="-rotate-45" />
               </Link>
             </div>
-            <TeamForm team={team} categories={categories} />
+            <TeamForm team={team} />
           </section>
 
           <section aria-labelledby="signup-h" className="flex flex-col gap-3">

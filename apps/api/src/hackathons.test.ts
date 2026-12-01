@@ -1,10 +1,12 @@
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import { TASK_TEMPLATE } from "@hackops/shared";
+import type { Prisma } from "./generated/prisma/client";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppModule } from "./app.module";
 import { PrismaService } from "./prisma.service";
+import { newToken, sha256 } from "./auth";
 import { signedIn, TESTER } from "../test/auth";
 
 let app: INestApplication;
@@ -26,16 +28,25 @@ beforeEach(async () => {
   await db.hackathon.deleteMany();
   await db.member.deleteMany({ where: { id: { not: TESTER } } });
   await db.project.deleteMany();
-  await db.category.deleteMany();
-  await db.category.create({ data: { slug: "ai-ml", name: "AI / ML" } });
   await db.member.createMany({ data: [{ id: "m1", name: "Aina" }, { id: "m2", name: "Wei Jie" }] });
 });
 
+/** A client signed in as another member: whoever saves a lineup is its accountable member. */
+const as = async (memberId: string) => {
+  const token = newToken();
+  await db.session.create({ data: { tokenHash: sha256(token), memberId, expiresAt: new Date(Date.now() + 86_400_000) } });
+  return request.agent(app.getHttpServer()).set("authorization", `Bearer ${token}`);
+};
+
 const KL = { title: "KL AI Hack", url: "https://example.com/kl", mode: "in_person", city: "Kuala Lumpur", country: "Malaysia", categories: ["ai-ml"], submissionDueAt: "2030-01-10T10:00:00Z" };
-const create = async (body: object = KL) => (await http().post("/hackathons").send(body).expect(201)).body;
+// Hackathons come from discovery or import-list, never a route: fixtures go straight in, then are read back through the API.
+const create = async (body: object = KL) => {
+  const h = await db.hackathon.create({ data: { source: "my-list", ...body } as Prisma.HackathonCreateInput });
+  return (await http().get(`/hackathons/${h.id}`).expect(200)).body;
+};
 
 describe("hackathons", () => {
-  it("creates, filters by region and category, and logs the creation", async () => {
+  it("filters by region and category", async () => {
     const kl = await create();
     await create({ title: "Remote Hack", url: "https://example.com/r", mode: "online" });
     expect(kl).toMatchObject({ region: "malaysia", stage: "discovered", phase: "initiation", categories: [{ slug: "ai-ml" }] });
@@ -44,13 +55,11 @@ describe("hackathons", () => {
     expect(malaysia.map((h: { title: string }) => h.title)).toEqual(["KL AI Hack"]);
     const ai = (await http().get("/hackathons?category=ai-ml").expect(200)).body;
     expect(ai).toHaveLength(1);
-
-    const ws = (await http().get(`/hackathons/${kl.id}`).expect(200)).body;
-    expect(ws.activity[0]).toMatchObject({ kind: "change", text: "Added by hand" });
   });
 
   it("rejects bad input with the failing fields", async () => {
-    const res = await http().post("/hackathons").send({ ...KL, url: "javascript:alert(1)", mode: "teleport" }).expect(400);
+    const h = await create();
+    const res = await http().patch(`/hackathons/${h.id}`).send({ url: "javascript:alert(1)", mode: "teleport" }).expect(400);
     expect(res.body.issues.map((i: { path: string }) => i.path).sort()).toEqual(["mode", "url"]);
     await http().get("/hackathons/nope").expect(404);
   });
@@ -75,15 +84,25 @@ describe("hackathons", () => {
     expect(won).toMatchObject({ stage: "results", result: "won", phase: "closing" });
     const back = (await http().post(`/hackathons/${h.id}/stage`).send({ stage: "submitted" }).expect(200)).body;
     expect(back.result).toBeNull();
+    // The rule holds below the API too: a script writing the row directly is refused.
+    await expect(db.hackathon.update({ where: { id: h.id }, data: { result: "won" } })).rejects.toThrow(/Hackathon_result_needs_results_stage/);
   });
 
-  it("team needs exactly one accountable member and the change is logged", async () => {
+  it("a note on a move to Registered or Skipped becomes the decision note", async () => {
     const h = await create();
-    await http().put(`/hackathons/${h.id}/team`).send([{ memberId: "m1", role: "lead" }]).expect(400);
+    const reg = (await http().post(`/hackathons/${h.id}/stage`).send({ stage: "registered", note: "Close to home" }).expect(200)).body;
+    expect(reg.decisionNote).toBe("Close to home");
+    const building = (await http().post(`/hackathons/${h.id}/stage`).send({ stage: "building", note: "Repo is up" }).expect(200)).body;
+    expect(building.decisionNote).toBe("Close to home");
+  });
+
+  it("whoever saves the team is accountable, must be in it, and the change is logged", async () => {
+    const h = await create();
+    await http().put(`/hackathons/${h.id}/team`).send([{ memberId: "m1", role: "lead" }]).expect(400); // the tester isn't in it
     const ws = (
-      await http()
+      await (await as("m1"))
         .put(`/hackathons/${h.id}/team`)
-        .send([{ memberId: "m1", role: "lead", accountable: true }, { memberId: "m2", role: "developer" }])
+        .send([{ memberId: "m1", role: "lead" }, { memberId: "m2", role: "developer", accountable: true }])
         .expect(200)
     ).body;
     expect(ws.assignments).toHaveLength(2);
@@ -105,7 +124,7 @@ describe("patch", () => {
   it("changes only the fields sent", async () => {
     const h = await create({ ...KL, prizeTracks: [{ name: "Best AI" }] });
     const after = (await http().patch(`/hackathons/${h.id}`).send({ decisionNote: "Close to home" }).expect(200)).body;
-    expect(after).toMatchObject({ decisionNote: "Close to home", source: "manual", categories: [{ slug: "ai-ml" }], prizeTracks: [{ name: "Best AI" }] });
+    expect(after).toMatchObject({ decisionNote: "Close to home", source: "my-list", categories: [{ slug: "ai-ml", name: "AI / ML" }], prizeTracks: [{ name: "Best AI" }] });
   });
 });
 
@@ -113,12 +132,12 @@ describe("board", () => {
   const stage = (id: string, body: object) => http().post(`/hackathons/${id}/stage`).send(body).expect(200);
 
   it("groups cards by stage with progress and next deadline; filters; skipped only on request", async () => {
-    const a = await create({ ...KL, ownerId: undefined });
+    const a = await create();
     const b = await create({ title: "Remote Hack", url: "https://example.com/r", mode: "online" });
     const c = await create({ ...KL, title: "Skip me" });
     await create({ ...KL, title: "Still discovered" });
     await stage(a.id, { stage: "registered" });
-    await http().patch(`/hackathons/${a.id}`).send({ ownerId: "m1" }).expect(200);
+    await (await as("m1")).put(`/hackathons/${a.id}/team`).send([{ memberId: "m1", role: "lead" }, { memberId: "m2", role: "developer" }]).expect(200);
     const tasks = (await http().get(`/hackathons/${a.id}`)).body.tasks;
     await http().patch(`/hackathons/${a.id}/tasks/${tasks[0].id}`).send({ status: "done" }).expect(200);
     await stage(b.id, { stage: "interested" });
@@ -137,7 +156,9 @@ describe("board", () => {
 
     const online = (await http().get("/hackathons/board?mode=online").expect(200)).body;
     expect([online.interested.length, online.registered.length]).toEqual([1, 0]);
-    expect((await http().get("/hackathons/board?owner=m1").expect(200)).body.interested).toHaveLength(0);
+    const mine = (await http().get("/hackathons/board?owner=m1").expect(200)).body;
+    expect([mine.interested.length, mine.registered.length]).toEqual([0, 1]);
+    expect((await http().get("/hackathons/board?owner=m2").expect(200)).body.registered).toHaveLength(0); // on the team, not accountable
     expect((await http().get("/hackathons/board?week=1").expect(200)).body.registered).toHaveLength(0);
     expect((await http().get("/hackathons/board?skipped=1").expect(200)).body.skipped).toMatchObject([{ title: "Skip me" }]);
     await http().get("/hackathons/board?mode=space").expect(400);
@@ -146,16 +167,18 @@ describe("board", () => {
 
 describe("members, projects, team", () => {
   it("create and validate", async () => {
-    const m = (await http().post("/members").send({ name: "Harish", skills: ["Flutter"], preferredRoles: ["developer"] }).expect(201)).body;
+    await http().post("/members").send({ name: "Harish" }).expect(404); // members are added only in the database
+    await http().delete(`/members/${TESTER}`).expect(404);
+    const m = (await http().patch(`/members/${TESTER}`).send({ skills: ["Flutter"] }).expect(200)).body;
     expect(m.skills).toEqual(["Flutter"]);
-    await http().post("/members").send({ name: "", email: "not-an-email" }).expect(400);
+    await http().patch(`/members/${TESTER}`).send({ email: "not-an-email" }).expect(400);
 
     const p = (await http().post("/projects").send({ name: "Banjir Watch", tech: ["Flutter"], repoUrl: "https://github.com/x/y" }).expect(201)).body;
     expect(p.tech).toEqual(["Flutter"]);
     await http().post("/projects").send({ name: "X", repoUrl: "ftp://nope" }).expect(400);
 
-    const t = (await http().put("/team").send({ name: "Kopi & Commit", preferredTech: ["TypeScript"] }).expect(200)).body;
-    expect(t).toMatchObject({ name: "Kopi & Commit", homeCity: "Kuala Lumpur", preferredTech: ["TypeScript"] });
+    const t = (await http().put("/team").send({ name: "Kopi & Commit" }).expect(200)).body;
+    expect(t).toEqual({ name: "Kopi & Commit", pitch: null });
     await http().put("/team").send({ name: "" }).expect(400);
   });
 });
@@ -166,8 +189,8 @@ describe("team workload", () => {
     const b = await create({ ...KL, title: "Overlapping Hack", startsAt: "2030-01-09T00:00:00Z" });
     await create({ ...KL, title: "Only interested" });
     for (const h of [a, b]) await http().post(`/hackathons/${h.id}/stage`).send({ stage: "registered" }).expect(200);
-    await http().put(`/hackathons/${a.id}/team`).send([{ memberId: "m1", role: "lead", accountable: true }]).expect(200);
-    await http().put(`/hackathons/${b.id}/team`).send([{ memberId: "m1", role: "pitch", accountable: false }, { memberId: "m2", role: "lead", accountable: true }]).expect(200);
+    await (await as("m1")).put(`/hackathons/${a.id}/team`).send([{ memberId: "m1", role: "lead" }]).expect(200);
+    await (await as("m2")).put(`/hackathons/${b.id}/team`).send([{ memberId: "m1", role: "pitch" }, { memberId: "m2", role: "lead" }]).expect(200);
     const ws = (await http().get(`/hackathons/${a.id}`).expect(200)).body;
     await http().patch(`/hackathons/${a.id}/tasks/${ws.tasks[0].id}`).send({ assigneeId: "m1" }).expect(200);
 
@@ -188,7 +211,7 @@ describe("member history", () => {
     const recent = await create({ ...KL, title: "Recent Hack", endsAt: "2029-06-02T00:00:00Z" });
     const live = await create({ ...KL, title: "Live Hack" });
     for (const h of [old, recent, live]) {
-      await http().put(`/hackathons/${h.id}/team`).send([{ memberId: "m1", role: "designer", accountable: true }]).expect(200);
+      await (await as("m1")).put(`/hackathons/${h.id}/team`).send([{ memberId: "m1", role: "designer" }]).expect(200);
     }
     await http().post(`/hackathons/${old.id}/stage`).send({ stage: "results", result: "won" }).expect(200);
     await http().post(`/hackathons/${recent.id}/stage`).send({ stage: "submitted" }).expect(200);
@@ -230,8 +253,8 @@ describe("portfolio", () => {
     const sent = await create({ ...KL, title: "Sent Hack", endsAt: "2029-06-02T00:00:00Z", categories: [] });
     const live = await create({ ...KL, title: "Live Hack" });
     await http().patch(`/hackathons/${won.id}`).send({ projectId: p.id, retroWentWell: "secret retro", decisionNote: "secret decision" }).expect(200);
-    await http().put(`/hackathons/${won.id}/team`).send([{ memberId: "m1", role: "lead", accountable: true }, { memberId: "m2", role: "pitch" }]).expect(200);
-    await http().put(`/hackathons/${sent.id}/team`).send([{ memberId: "m2", role: "developer", accountable: true }]).expect(200);
+    await (await as("m1")).put(`/hackathons/${won.id}/team`).send([{ memberId: "m1", role: "lead" }, { memberId: "m2", role: "pitch" }]).expect(200);
+    await (await as("m2")).put(`/hackathons/${sent.id}/team`).send([{ memberId: "m2", role: "developer" }]).expect(200);
     await http().post(`/hackathons/${won.id}/stage`).send({ stage: "results", result: "won" }).expect(200);
     await http().post(`/hackathons/${sent.id}/stage`).send({ stage: "submitted" }).expect(200);
     await http().post(`/hackathons/${live.id}/stage`).send({ stage: "building" }).expect(200);
@@ -259,7 +282,7 @@ describe("portfolio", () => {
     await db.member.update({ where: { id: "m1" }, data: { email: "aina@example.com", tshirtSize: "S", dietary: "Halal", organisation: "UM" } });
     const h = await create({ ...KL, title: "Done Hack" });
     await http().patch(`/hackathons/${h.id}`).send({ decisionNote: "secret decision", retroWentWell: "secret retro", retroToChange: "secret change" }).expect(200);
-    await http().put(`/hackathons/${h.id}/team`).send([{ memberId: "m1", role: "lead", accountable: true }]).expect(200);
+    await (await as("m1")).put(`/hackathons/${h.id}/team`).send([{ memberId: "m1", role: "lead" }]).expect(200);
     await http().post(`/hackathons/${h.id}/stage`).send({ stage: "results", result: "finalist", note: "secret note" }).expect(200);
     await http().patch(`/hackathons/${h.id}`).send({ resultNote: "secret judges feedback" }).expect(200);
     const p = (await http().post("/projects").send({ name: "Banjir Watch", tech: ["Flutter"] }).expect(201)).body;

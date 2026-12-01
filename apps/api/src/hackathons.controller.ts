@@ -3,7 +3,6 @@ import {
   BOARD_STAGES,
   BoardQuery,
   type BoardDto,
-  HackathonInput,
   HackathonPatch,
   HackathonQuery,
   NoteInput,
@@ -21,8 +20,9 @@ import {
 } from "@hackops/shared";
 import { ZodPipe } from "./common/zod.pipe";
 import type { Prisma } from "./generated/prisma/client";
-import { HACKATHON_INCLUDE, WORKSPACE_INCLUDE, fitTeam, toHackathonDto, toTaskDto, toWorkspaceDto, tracksOf } from "./mappers";
+import { HACKATHON_INCLUDE, WORKSPACE_INCLUDE, toHackathonDto, toTaskDto, toWorkspaceDto, tracksOf } from "./mappers";
 import { PrismaService } from "./prisma.service";
+import { currentSession } from "./auth";
 import { changeStage, logActivity } from "./stage";
 import { cachedWinners, fetchDevpostTracks, pastWinners } from "./intel/past-winners";
 import { SubmissionCheckService } from "./intel/submission-check";
@@ -32,7 +32,7 @@ const LABELS: Record<string, string> = {
   startsAt: "start date", endsAt: "end date", registrationClosesAt: "registration deadline",
   submissionDueAt: "submission deadline", judgingAt: "judging date", prizeAmount: "prize", prizeCurrency: "prize currency",
   teamSizeMax: "team size", eligibility: "eligibility", prizeTracks: "prize tracks", categories: "categories",
-  ownerId: "owner", projectId: "linked project", decisionNote: "decision note", resultNote: "result note",
+  projectId: "linked project", decisionNote: "decision note", resultNote: "result note",
   retroWentWell: "retro", retroToChange: "retro",
 };
 
@@ -43,13 +43,10 @@ function regionWhere(region?: Region): Prisma.HackathonWhereInput {
   return {};
 }
 
+/** Where a hackathon came from is fixed once it's stored. */
 function writeData(body: HackathonPatch) {
-  const { categories, prizeTracks, source, sourceId, ...rest } = body;
-  return {
-    ...rest,
-    ...(prizeTracks !== undefined && { prizeTracks: JSON.stringify(prizeTracks) }),
-    ...(categories !== undefined && { categories: { set: categories.map((slug) => ({ slug })) } }),
-  };
+  const { source, sourceId, ...rest } = body;
+  return rest;
 }
 
 @Controller("hackathons")
@@ -63,14 +60,11 @@ export class HackathonsController {
   async list(@Query(new ZodPipe(HackathonQuery)) q: HackathonQuery) {
     const where: Prisma.HackathonWhereInput = {
       ...(q.stage && { stage: q.stage }),
-      ...(q.category && { categories: { some: { slug: q.category } } }),
+      ...(q.category && { categories: { has: q.category } }),
       ...(q.q && { title: { contains: q.q, mode: "insensitive" } }), // as on SQLite: Postgres compares case by default
       ...regionWhere(q.region),
     };
-    const [rows, team] = await Promise.all([
-      this.db.hackathon.findMany({ where, include: HACKATHON_INCLUDE, orderBy: { createdAt: "desc" } }),
-      fitTeam(this.db),
-    ]);
+    const rows = await this.db.hackathon.findMany({ where, include: HACKATHON_INCLUDE, orderBy: { createdAt: "desc" } });
     const now = new Date();
     const next = (h: { registrationClosesAt: Date | null; submissionDueAt: Date | null }) => h.registrationClosesAt ?? h.submissionDueAt;
     // ponytail: deadline filters and sorting run in memory; fine for hundreds of rows, move to SQL past that.
@@ -80,8 +74,7 @@ export class HackathonsController {
       if (q.closesWithin && (!n || n <= now || n.getTime() - now.getTime() > q.closesWithin * 86_400_000)) return false;
       return true;
     });
-    const dtos = kept.map((h) => toHackathonDto(h, team, now));
-    if (q.sort === "fit") dtos.sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0));
+    const dtos = kept.map((h) => toHackathonDto(h));
     if (q.sort === "deadline") {
       const t = (d: (typeof dtos)[number]) => new Date(d.registrationClosesAt ?? d.submissionDueAt ?? "9999-12-31").getTime();
       dtos.sort((a, b) => t(a) - t(b));
@@ -94,25 +87,22 @@ export class HackathonsController {
     const stages = q.skipped ? [...BOARD_STAGES, "skipped" as const] : BOARD_STAGES;
     const where: Prisma.HackathonWhereInput = {
       stage: { in: [...stages] },
-      ...(q.category && { categories: { some: { slug: q.category } } }),
-      ...(q.owner && { ownerId: q.owner }),
+      ...(q.category && { categories: { has: q.category } }),
+      ...(q.owner && { assignments: { some: { memberId: q.owner, accountable: true } } }),
       ...regionWhere(q.region),
       // Region and mode both constrain mode, so they combine with AND.
       ...(q.mode && { AND: [{ mode: { in: [q.mode, "hybrid"] } }] }),
     };
-    const [rows, team] = await Promise.all([
-      this.db.hackathon.findMany({
-        where,
-        include: { ...HACKATHON_INCLUDE, tasks: { select: { status: true } } },
-        orderBy: { updatedAt: "desc" },
-      }),
-      fitTeam(this.db),
-    ]);
+    const rows = await this.db.hackathon.findMany({
+      where,
+      include: { ...HACKATHON_INCLUDE, tasks: { select: { status: true } } },
+      orderBy: { updatedAt: "desc" },
+    });
     const now = new Date();
     const week = now.getTime() + 7 * 86_400_000;
     const board = Object.fromEntries(stages.map((s) => [s, []])) as unknown as BoardDto;
     for (const { tasks, ...h } of rows) {
-      const card = { ...toHackathonDto(h, team, now), progress: progressOf(tasks), nextDeadline: nextDeadline({ ...h, stage: h.stage as never }, now) };
+      const card = { ...toHackathonDto(h), progress: progressOf(tasks), nextDeadline: nextDeadline({ ...h, stage: h.stage as never }, now) };
       if (q.week && (!card.nextDeadline || new Date(card.nextDeadline.at).getTime() > week)) continue;
       board[card.stage as keyof BoardDto]!.push(card);
     }
@@ -157,7 +147,7 @@ export class HackathonsController {
       .flatMap((r) => (r.success && !known.has(r.data.name.toLowerCase()) ? [r.data] : []));
     const tracks: PrizeTrack[] = [...current, ...added].slice(0, 50);
     await this.db.$transaction(async (tx) => {
-      await tx.hackathon.update({ where: { id }, data: { prizeTracks: JSON.stringify(tracks) } });
+      await tx.hackathon.update({ where: { id }, data: { prizeTracks: tracks } });
       await logActivity(tx, id, added.length ? `Imported ${added.length} prize track${added.length === 1 ? "" : "s"} from Devpost` : "Checked Devpost: no new prize tracks");
     });
     return this.get(id);
@@ -169,24 +159,10 @@ export class HackathonsController {
     return this.checks.run(id);
   }
 
-  @Post()
-  async create(@Body(new ZodPipe(HackathonInput)) body: HackathonInput) {
-    const { categories, prizeTracks, ...rest } = body;
-    const row = await this.db.$transaction(async (tx) => {
-      const h = await tx.hackathon.create({
-        data: { ...rest, prizeTracks: JSON.stringify(prizeTracks), categories: { connect: categories.map((slug) => ({ slug })) } },
-        include: HACKATHON_INCLUDE,
-      });
-      await logActivity(tx, h.id, "Added by hand");
-      return h;
-    });
-    return toHackathonDto(row);
-  }
-
   @Get(":id")
   async get(@Param("id") id: string) {
-    const [row, team] = await Promise.all([this.db.hackathon.findUniqueOrThrow({ where: { id }, include: WORKSPACE_INCLUDE }), fitTeam(this.db)]);
-    return toWorkspaceDto(row, team);
+    const row = await this.db.hackathon.findUniqueOrThrow({ where: { id }, include: WORKSPACE_INCLUDE });
+    return toWorkspaceDto(row);
   }
 
   @Patch(":id")
@@ -209,7 +185,7 @@ export class HackathonsController {
   @Post(":id/tasks")
   async addTask(@Param("id") id: string, @Body(new ZodPipe(TaskInput)) body: TaskInput) {
     return this.db.$transaction(async (tx) => {
-      const order = body.order ?? (await tx.task.count({ where: { hackathonId: id } }));
+      const order = await tx.task.count({ where: { hackathonId: id } }); // new tasks go last; only the template sets order otherwise
       const task = await tx.task.create({ data: { ...body, order, hackathonId: id }, include: { assignee: true } });
       await logActivity(tx, id, `Task added: ${task.title}`);
       return toTaskDto(task);
@@ -238,13 +214,17 @@ export class HackathonsController {
 
   @Put(":id/team")
   async setTeam(@Param("id") id: string, @Body(new ZodPipe(TeamAssignmentsInput)) body: TeamAssignmentsInput) {
+    // Whoever saves the lineup is accountable for it, so they have to be in it.
+    const me = currentSession()?.memberId;
+    if (body.length && !body.some((a) => a.memberId === me)) throw new BadRequestException("Add yourself to the team: whoever saves it is accountable.");
+    const team = body.map((a) => ({ ...a, accountable: a.memberId === me }));
     await this.db.$transaction(async (tx) => {
       await tx.hackathon.findUniqueOrThrow({ where: { id } });
       await tx.assignment.deleteMany({ where: { hackathonId: id } });
-      await tx.assignment.createMany({ data: body.map((a) => ({ ...a, hackathonId: id })) });
-      const members = await tx.member.findMany({ where: { id: { in: body.map((a) => a.memberId) } } });
+      await tx.assignment.createMany({ data: team.map((a) => ({ ...a, hackathonId: id })) });
+      const members = await tx.member.findMany({ where: { id: { in: team.map((a) => a.memberId) } } });
       const name = (mid: string) => members.find((m) => m.id === mid)?.name ?? "Unknown";
-      const summary = body.map((a) => `${name(a.memberId)} (${a.role}${a.accountable ? ", accountable" : ""})`).join(", ");
+      const summary = team.map((a) => `${name(a.memberId)} (${a.role}${a.accountable ? ", accountable" : ""})`).join(", ");
       await logActivity(tx, id, body.length ? `Team set: ${summary}` : "Team cleared");
     });
     return this.get(id);

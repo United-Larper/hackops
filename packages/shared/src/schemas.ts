@@ -38,7 +38,7 @@ export type PrizeTrack = z.infer<typeof PrizeTrackSchema>;
 export const HackathonInput = z.object({
   title: text(200),
   url,
-  source: z.enum(SOURCES).default("manual"),
+  source: z.enum(SOURCES),
   sourceId: optionalText(200),
   organizer: optionalText(200),
   mode: z.enum(MODES),
@@ -60,7 +60,6 @@ export type HackathonInput = z.infer<typeof HackathonInput>;
 
 /** PATCH: any hackathon field, plus the workspace fields. Stage changes go through StageInput. */
 export const HackathonPatch = patchOf(HackathonInput).extend({
-  ownerId: z.string().nullish(),
   projectId: z.string().nullish(),
   decisionNote: optionalText(2000),
   resultNote: optionalText(2000),
@@ -85,7 +84,7 @@ export const HackathonQuery = z.object({
   open: z.literal("1").optional(),
   /** Only events whose next deadline is within this many days. */
   closesWithin: z.coerce.number().int().min(1).max(365).optional(),
-  sort: z.enum(["fit", "deadline", "created"]).default("created"),
+  sort: z.enum(["deadline", "created"]).default("created"),
 });
 export type HackathonQuery = z.infer<typeof HackathonQuery>;
 
@@ -115,17 +114,16 @@ export const TaskInput = z.object({
   status: z.enum(TASK_STATUSES).default("todo"),
   assigneeId: z.string().nullish(),
   dueAt: date,
-  order: z.number().int().min(0).optional(),
 });
 export type TaskInput = z.infer<typeof TaskInput>;
 export const TaskPatch = patchOf(TaskInput);
 export type TaskPatch = z.infer<typeof TaskPatch>;
 
+/** A hackathon's lineup. Whoever saves it is the accountable one, so it has no accountable field. */
 export const TeamAssignmentsInput = z
-  .array(z.object({ memberId: z.string().min(1), role: z.enum(ROLES), accountable: z.boolean().default(false) }))
+  .array(z.object({ memberId: z.string().min(1), role: z.enum(ROLES) }))
   .max(20)
-  .refine((a) => new Set(a.map((x) => x.memberId)).size === a.length, "A member can only be added once")
-  .refine((a) => a.length === 0 || a.filter((x) => x.accountable).length === 1, "Exactly one member must be accountable");
+  .refine((a) => new Set(a.map((x) => x.memberId)).size === a.length, "A member can only be added once");
 export type TeamAssignmentsInput = z.infer<typeof TeamAssignmentsInput>;
 
 /** The note's author is whoever is signed in. */
@@ -162,9 +160,6 @@ export const ProjectPatch = patchOf(ProjectInput);
 export const TeamInput = z.object({
   name: text(120),
   pitch: optionalText(2000),
-  preferredTech: tags.default([]),
-  preferredCats: tags.default([]),
-  homeCity: text(100).default("Kuala Lumpur"),
 });
 export type TeamInput = z.infer<typeof TeamInput>;
 

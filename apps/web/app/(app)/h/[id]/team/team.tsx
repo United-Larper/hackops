@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ROLES, skillGaps, type AssignmentDto, type CategoryDto, type MemberDto, type Role } from "@hackops/shared";
+import { Accountable } from "@/components/accountable";
 import { Icon } from "@/components/icon";
 import { StatusMessage } from "@/components/status-message";
 import { saveTeam } from "@/lib/actions";
@@ -10,43 +11,75 @@ import { ROLE_LABEL as ROLE } from "@/lib/format";
 type Pick = { on: boolean; role: Role };
 
 export function TeamForm({
-  hackathonId, members, assignments, categories, teamSizeMax, clashes,
+  hackathonId, meId, members, assignments, categories, teamSizeMax, clashes,
 }: {
-  hackathonId: string; members: MemberDto[]; assignments: AssignmentDto[]; categories: CategoryDto[]; teamSizeMax: number | null;
+  hackathonId: string; meId: string; members: MemberDto[]; assignments: AssignmentDto[]; categories: CategoryDto[]; teamSizeMax: number | null;
   /** Per member: titles of their other active hackathons on overlapping dates. */
   clashes: Record<string, string[]>;
 }) {
-  const [picks, setPicks] = useState<Record<string, Pick>>(() =>
+  // A new lineup starts with the signed-in member ticked: whoever saves it is accountable.
+  const fromSaved = () =>
     Object.fromEntries(
       members.map((m) => {
         const a = assignments.find((x) => x.member.id === m.id);
-        return [m.id, { on: Boolean(a), role: a?.role ?? m.preferredRoles[0] ?? "developer" }];
+        return [m.id, { on: a ? true : !assignments.length && m.id === meId, role: a?.role ?? m.preferredRoles[0] ?? "developer" }];
       }),
-    ),
-  );
-  const [accountable, setAccountable] = useState(assignments.find((a) => a.accountable)?.member.id ?? "");
+    ) as Record<string, Pick>;
+  const [picks, setPicks] = useState(fromSaved);
+  // A saved lineup stays locked until someone presses Edit team.
+  const [editing, setEditing] = useState(assignments.length === 0);
   const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null);
   const [pending, start] = useTransition();
 
   const chosen = members.filter((m) => picks[m.id].on);
-  const gaps = skillGaps(categories.map((c) => c.slug), chosen.map((m) => ({ role: picks[m.id].role, skills: m.skills })));
+  const lineup = editing
+    ? chosen.map((m) => ({ role: picks[m.id].role, skills: m.skills }))
+    : assignments.map((a) => ({ role: a.role, skills: members.find((m) => m.id === a.member.id)?.skills ?? [] }));
+  const gaps = skillGaps(categories.map((c) => c.slug), lineup);
   const catName = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug;
-  const set = (id: string, p: Partial<Pick>) => {
-    setPicks((s) => ({ ...s, [id]: { ...s[id], ...p } }));
-    if (p.on === false && accountable === id) setAccountable("");
-  };
+  const set = (id: string, p: Partial<Pick>) => setPicks((s) => ({ ...s, [id]: { ...s[id], ...p } }));
 
   function save() {
-    const owner = chosen.some((m) => m.id === accountable) ? accountable : "";
-    if (chosen.length && !owner) return setStatus({ text: "Pick the one accountable person before saving.", error: true });
+    if (chosen.length && !picks[meId]?.on) return setStatus({ text: "Add yourself: whoever saves the team is accountable for it.", error: true });
     start(async () => {
-      const r = await saveTeam(hackathonId, chosen.map((m) => ({ memberId: m.id, role: picks[m.id].role, accountable: m.id === owner })));
-      setStatus(r.error ? { text: r.error, error: true } : { text: chosen.length ? "Team saved." : "Team cleared." });
+      const r = await saveTeam(hackathonId, chosen.map((m) => ({ memberId: m.id, role: picks[m.id].role })));
+      if (r.error) return setStatus({ text: r.error, error: true });
+      setStatus({ text: chosen.length ? "Team saved." : "Team cleared." });
+      if (chosen.length) setEditing(false);
     });
+  }
+
+  function edit() {
+    setPicks(fromSaved());
+    setStatus(null);
+    setEditing(true);
   }
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:items-start">
+      {!editing ? (
+        <div className="flex flex-col gap-3">
+          <ul className="divide-y divide-line rounded-[10px] border border-line bg-panel" aria-label="The team">
+            {assignments.map((a) => (
+              <li key={a.member.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-5">
+                <span className="min-w-0 flex-1 font-semibold">{a.member.name}</span>
+                <span className="text-[13px] text-muted">{ROLE[a.role]}</span>
+                {a.accountable && <Accountable />}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={edit} className="btn btn-secondary">
+              Edit team
+            </button>
+            <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
+          </div>
+          <p className="text-[13px] text-muted">
+            Whoever saves the team is accountable and becomes the hackathon&apos;s owner on the board.
+            {teamSizeMax ? ` Teams of up to ${teamSizeMax} for this event.` : ""}
+          </p>
+        </div>
+      ) : (
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -55,11 +88,11 @@ export function TeamForm({
         className="flex flex-col gap-3"
       >
         <fieldset className="divide-y divide-line rounded-[10px] border border-line bg-panel">
-          <legend className="sr-only">Who's in, their role, and who is accountable</legend>
+          <legend className="sr-only">Who's in and their role</legend>
           {members.map((m) => {
             const p = picks[m.id];
             return (
-              <div key={m.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_150px_150px] sm:items-center sm:px-5">
+              <div key={m.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_150px] sm:items-center sm:px-5">
                 <input
                   id={`on-${m.id}`}
                   type="checkbox"
@@ -68,7 +101,10 @@ export function TeamForm({
                   className="mt-1 size-[18px] accent-[var(--text)] sm:mt-0"
                 />
                 <label htmlFor={`on-${m.id}`} className="min-w-0">
-                  <span className="block font-semibold">{m.name}</span>
+                  <span className="block font-semibold">
+                    {m.name}
+                    {m.id === meId && <span className="font-normal text-muted"> (you)</span>}
+                  </span>
                   <span className="block truncate text-[13px] text-muted">{m.skills.join(" · ") || "No skills listed yet"}</span>
                   {p.on && clashes[m.id]?.length ? (
                     <span className="mt-1 flex items-start gap-1.5 text-[13px] font-medium">
@@ -89,17 +125,6 @@ export function TeamForm({
                     {ROLES.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}
                   </select>
                 </label>
-                <label className={`col-start-2 flex min-h-10 items-center gap-2 text-sm sm:col-start-auto ${p.on ? "" : "opacity-50"}`}>
-                  <input
-                    type="radio"
-                    name="accountable"
-                    disabled={!p.on}
-                    checked={accountable === m.id}
-                    onChange={() => setAccountable(m.id)}
-                    className="size-4 accent-[var(--text)]"
-                  />
-                  Accountable
-                </label>
               </div>
             );
           })}
@@ -108,18 +133,32 @@ export function TeamForm({
           <button disabled={pending} className="btn btn-secondary">
             {pending ? "Saving" : "Save team"}
           </button>
+          {assignments.length > 0 && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                setEditing(false);
+                setStatus(null);
+              }}
+              className="btn btn-ghost"
+            >
+              Cancel
+            </button>
+          )}
           <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
         </div>
         <p className="text-[13px] text-muted">
-          One accountable member becomes the board owner.
+          You&apos;ll be accountable for this team and the hackathon&apos;s owner on the board.
           {teamSizeMax ? ` Max ${teamSizeMax} per team.` : ""}
           {teamSizeMax && chosen.length > teamSizeMax ? <strong className="text-text"> {chosen.length} picked is over the limit.</strong> : null}
         </p>
       </form>
+      )}
 
       <section aria-labelledby="gaps-h" aria-live="polite" className="rounded-[10px] border border-line bg-panel px-5 py-4">
         <h2 id="gaps-h" className="font-display text-xl font-bold">Gaps</h2>
-        {chosen.length === 0 ? (
+        {lineup.length === 0 ? (
           <p className="mt-2 text-[15px] text-muted">Pick who&apos;s in to check roles and skills.</p>
         ) : gaps.roles.length === 0 && gaps.skills.length === 0 ? (
           <p className="mt-2 flex items-center gap-1.5 text-[15px]"><Icon name="check" size={16} /> Every role and category need is covered.</p>
