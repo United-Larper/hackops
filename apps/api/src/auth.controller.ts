@@ -117,7 +117,7 @@ export class AuthController {
     return { id: m.id, name: m.name, fillToken: m.secret?.fillToken ?? null, twoStep: !!m.secret?.totpSecret };
   }
 
-  /** Change your own password. Signs out your other sessions; this one stays. */
+  /** Change your own password. Signs out your other sessions and disconnects your coding agents; this one stays. */
   @Post("password")
   @HttpCode(204)
   async password(@Body(new ZodPipe(PasswordInput)) body: PasswordInput) {
@@ -127,6 +127,7 @@ export class AuthController {
     await this.db.$transaction([
       this.db.memberSecret.upsert({ where: { memberId }, create: { memberId, passwordHash }, update: { passwordHash } }),
       this.db.session.deleteMany({ where: { memberId, tokenHash: { not: signedIn().tokenHash } } }),
+      this.db.agentGrant.deleteMany({ where: { memberId } }),
     ]);
   }
 
@@ -140,7 +141,7 @@ export class AuthController {
   }
 
   /**
-   * Turn two-step sign-in on. Signs out your other sessions, which signed in without a code.
+   * Turn two-step sign-in on. Signs out your other sessions and disconnects your agents, which signed in without a code.
    * Only when it's off: replacing an active key would skip the current code that turning it off asks for.
    */
   @Post("two-step")
@@ -155,6 +156,7 @@ export class AuthController {
     await this.db.$transaction([
       this.db.memberSecret.update({ where: { memberId }, data: { totpSecret: body.secret, totpLastStep: step } }),
       this.db.session.deleteMany({ where: { memberId, tokenHash: { not: signedIn().tokenHash } } }),
+      this.db.agentGrant.deleteMany({ where: { memberId } }),
     ]);
   }
 
