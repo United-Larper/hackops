@@ -76,6 +76,38 @@ describe("hackathons", () => {
     await http().get("/hackathons/nope").expect(404);
   });
 
+  it("creates a hackathon with auto-categories, activity log, and duplicate check", async () => {
+    const created = (
+      await http()
+        .post("/hackathons")
+        .send({
+          title: "Gemini AI Agent Hackathon",
+          url: "https://example.com/gemini-hack/",
+          mode: "online",
+          prizeAmount: 10000,
+          prizeCurrency: "USD",
+          submissionDueAt: "2030-03-01T16:00:00Z",
+        })
+        .expect(201)
+    ).body;
+    expect(created).toMatchObject({
+      title: "Gemini AI Agent Hackathon",
+      source: "my-list",
+      mode: "online",
+      prizeAmount: 10000,
+      prizeCurrency: "USD",
+      stage: "discovered",
+    });
+    expect(created.categories.map((c: { slug: string }) => c.slug)).toContain("ai-ml");
+    expect(created.activity.map((a: { text: string }) => a.text)).toContain("Added hackathon");
+
+    const dup = await http()
+      .post("/hackathons")
+      .send({ title: "Different Title", url: "https://example.com/gemini-hack", mode: "online" })
+      .expect(409);
+    expect(dup.body.id).toBe(created.id);
+  });
+
   it("moving to Registered adds the task template once, with deadlines counted back", async () => {
     const h = await create();
     const first = (await http().post(`/hackathons/${h.id}/stage`).send({ stage: "registered" }).expect(200)).body;
