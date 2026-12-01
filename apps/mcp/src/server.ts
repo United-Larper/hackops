@@ -9,10 +9,20 @@ import {
   REGIONS,
   SOURCES,
   STAGES,
+  RESULTS,
+  ROLES,
+  StageInput,
+  TASK_STATUSES,
+  TaskInput,
+  TaskPatch,
   findPossibleDuplicates,
   type DuplicateCandidate,
+  type TaskDto,
+  type WorkspaceDto,
 } from "@hackops/shared";
 import { HackopsApiError, HackopsClient } from "./client";
+
+export { HackopsClient } from "./client";
 import { inspectHackathonUrl } from "./scrape";
 
 const isoDate = z.string().nullish().describe("ISO-8601 datetime string, e.g. 2026-12-15T23:59:00Z");
@@ -21,6 +31,42 @@ const jsonResult = (data: unknown, isError = false) => ({
   content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
   ...(isError && { isError: true }),
 });
+
+/** Runs a tool body and turns any failure (a 409 "already taken", a 400, the API being down) into a readable error. */
+const run = async (fn: () => Promise<unknown>) => {
+  try {
+    return jsonResult(await fn());
+  } catch (err) {
+    return jsonResult({ error: err instanceof Error ? err.message : String(err) }, true);
+  }
+};
+
+const task = (t: TaskDto) => ({
+  id: t.id, title: t.title, status: t.status, assignee: t.assignee?.name ?? null, assigneeId: t.assignee?.id ?? null, dueAt: t.dueAt, blockedBy: t.blockedBy,
+});
+
+/**
+ * A hackathon as an agent needs it. Hand-picked like the portfolio: an agent's output ends up in commits, PRs and chat
+ * logs, so no decision notes, retro text, results or member contact fields.
+ */
+const overview = (h: WorkspaceDto, workspaceUrl: string) => ({
+  id: h.id,
+  title: h.title,
+  stage: h.stage,
+  link: h.url,
+  registrationClosesAt: h.registrationClosesAt,
+  submissionDueAt: h.submissionDueAt,
+  endsAt: h.endsAt,
+  repoUrl: h.project?.repoUrl ?? null,
+  team: h.assignments.map((a) => ({ memberId: a.member.id, name: a.member.name, role: a.role, accountable: a.accountable })),
+  tasks: h.tasks.map(task),
+  notes: h.activity.filter((a) => a.kind === "note").slice(0, 20).map((a) => ({ who: a.member?.name ?? null, text: a.text, at: a.createdAt })),
+  workspaceUrl,
+});
+
+const repo = z.string().max(500).optional().describe("This repo's git remote (`git remote get-url origin`), so HackOps can tell which hackathon it belongs to");
+
+const prompt = (lines: string[]) => ({ messages: [{ role: "user" as const, content: { type: "text" as const, text: lines.join("\n") } }] });
 
 async function checkDbDuplicates(client: HackopsClient, candidate: Partial<DuplicateCandidate>) {
   const existing = await client.listHackathons();
@@ -272,6 +318,184 @@ export function createHackopsMcpServer(client = new HackopsClient()): McpServer 
       annotations: { readOnlyHint: true },
     },
     async () => jsonResult(CATEGORIES.map((c) => ({ slug: c.slug, name: c.name }))),
+  );
+
+  // Working on a hackathon with teammates whose agents run at the same time (phase 16).
+
+  server.registerTool(
+    "briefing",
+    {
+      title: "Briefing: what changed on my hackathons",
+      description:
+        "Call at the start of a session and after finishing a task. Returns what teammates did since this agent last asked (task moves, handoff notes), tasks now open for me, and my tasks due in the next 48 hours.",
+      inputSchema: { repo },
+    },
+    ({ repo }) => run(() => client.briefing(repo)),
+  );
+
+  server.registerTool(
+    "next_tasks",
+    {
+      title: "Tasks I can take now",
+      description:
+        "Open tasks on my active hackathons that I can start: todo, every blocker done, and unassigned or already mine. Soonest due first. Claim one with claim_task before working on it.",
+      inputSchema: { repo },
+      annotations: { readOnlyHint: true },
+    },
+    ({ repo }) => run(() => client.nextTasks(repo)),
+  );
+
+  server.registerTool(
+    "claim_task",
+    {
+      title: "Claim a task",
+      description:
+        "Take a task before working on it: sets it to doing and assigns it to me. If another agent got it first this fails with 'Already taken'; pick another from next_tasks.",
+      inputSchema: { hackathonId: z.string().min(1), taskId: z.string().min(1) },
+    },
+    ({ hackathonId, taskId }) => run(() => client.claimTask(hackathonId, taskId)),
+  );
+
+  server.registerTool(
+    "hackathon_overview",
+    {
+      title: "Hackathon overview",
+      description:
+        "One hackathon's deadlines, team (member ids and roles), every task with its blockers, and the latest handoff notes. Read the notes before starting a task.",
+      inputSchema: { hackathonId: z.string().min(1) },
+      annotations: { readOnlyHint: true },
+    },
+    ({ hackathonId }) => run(async () => overview(await client.getHackathon(hackathonId), client.workspaceUrl(hackathonId))),
+  );
+
+  server.registerTool(
+    "update_task",
+    {
+      title: "Update a task",
+      description:
+        "Change a task: status (todo, doing, done), title, assignee, due date, or the tasks it waits on (blockedByIds is the full new list). Marking a task done opens the tasks waiting on it for everyone.",
+      inputSchema: {
+        hackathonId: z.string().min(1),
+        taskId: z.string().min(1),
+        status: z.enum(TASK_STATUSES).optional(),
+        title: z.string().min(1).max(200).optional(),
+        assigneeId: z.string().nullish().describe("A member id from hackathon_overview's team, or null to unassign"),
+        dueAt: isoDate,
+        blockedByIds: z.array(z.string()).max(50).optional(),
+      },
+    },
+    ({ hackathonId, taskId, ...patch }) => run(async () => task(await client.updateTask(hackathonId, taskId, TaskPatch.parse(patch)))),
+  );
+
+  server.registerTool(
+    "add_task",
+    {
+      title: "Add a task",
+      description: "Add a task to a hackathon, optionally waiting on other tasks of the same hackathon (blockedByIds).",
+      inputSchema: {
+        hackathonId: z.string().min(1),
+        title: z.string().min(1).max(200),
+        assigneeId: z.string().nullish(),
+        dueAt: isoDate,
+        blockedByIds: z.array(z.string()).max(50).optional(),
+      },
+    },
+    ({ hackathonId, ...input }) => run(async () => task(await client.addTask(hackathonId, TaskInput.parse(input)))),
+  );
+
+  server.registerTool(
+    "post_note",
+    {
+      title: "Post a handoff note",
+      description:
+        "Leave a note on a hackathon for teammates and their agents: what's done, where it lives (commit or PR link), what it unblocks. Never include secrets, keys or personal details.",
+      inputSchema: { hackathonId: z.string().min(1), text: z.string().min(1).max(4000) },
+    },
+    ({ hackathonId, text }) =>
+      run(async () => {
+        await client.postNote(hackathonId, text);
+        return { posted: true };
+      }),
+  );
+
+  server.registerTool(
+    "list_members",
+    {
+      title: "List team members",
+      description: "Members' ids, names, skills and preferred roles, for assigning tasks or setting a hackathon's team.",
+      annotations: { readOnlyHint: true },
+    },
+    () => run(async () => (await client.listMembers()).map((m) => ({ id: m.id, name: m.name, skills: m.skills, preferredRoles: m.preferredRoles }))),
+  );
+
+  server.registerTool(
+    "set_team",
+    {
+      title: "Set a hackathon's team",
+      description: "Replace a hackathon's lineup. The member saving it must be in it, and becomes the accountable one.",
+      inputSchema: {
+        hackathonId: z.string().min(1),
+        team: z.array(z.object({ memberId: z.string().min(1), role: z.enum(ROLES) })).max(20),
+      },
+    },
+    ({ hackathonId, team }) => run(async () => overview(await client.setTeam(hackathonId, team), client.workspaceUrl(hackathonId)).team),
+  );
+
+  server.registerTool(
+    "move_stage",
+    {
+      title: "Move a hackathon to another stage",
+      description: "Move a hackathon along its lifecycle. Moving to registered adds the standard task list; moving to results needs a result.",
+      inputSchema: {
+        hackathonId: z.string().min(1),
+        stage: z.enum(STAGES),
+        result: z.enum(RESULTS).optional(),
+        note: z.string().max(2000).optional(),
+      },
+    },
+    ({ hackathonId, ...input }) =>
+      run(async () => {
+        const h = await client.moveStage(hackathonId, StageInput.parse(input));
+        return { id: h.id, title: h.title, stage: h.stage, tasks: h.tasks.length };
+      }),
+  );
+
+  // Skills, shipped as prompts: they arrive with the server in every connected agent, with nothing to install.
+
+  server.registerPrompt(
+    "start",
+    {
+      title: "Start a HackOps work session",
+      description: "Catch up on what teammates did, pick an open task, claim it and start.",
+      argsSchema: { focus: z.string().max(200).optional().describe("What you'd like to work on, if you know") },
+    },
+    ({ focus }) =>
+      prompt([
+        "I'm working on a hackathon project tracked in HackOps. Teammates' agents work on it at the same time.",
+        "1. Run `git remote get-url origin` to get this repo's remote (skip it if there is none).",
+        "2. Call the HackOps `briefing` tool with that repo. Tell me in a few lines what teammates did, what's newly open and what's due.",
+        `3. Call \`next_tasks\` with the same repo. ${focus ? `Pick the task that best fits: ${focus}.` : "Suggest the best one to take next, or the top three if it's close."}`,
+        "4. Claim it with `claim_task`. If it's already taken, someone just got there first: pick the next one.",
+        "5. Call `hackathon_overview` for its hackathon, read the handoff notes for context, then start the work.",
+      ]),
+  );
+
+  server.registerPrompt(
+    "finish",
+    {
+      title: "Finish a HackOps task",
+      description: "Mark the task done and leave a handoff note, so whoever was waiting on it can start.",
+      argsSchema: { summary: z.string().max(1000).optional().describe("What you did, in your words") },
+    },
+    ({ summary }) =>
+      prompt([
+        "I've finished my HackOps task.",
+        "1. Find it: the task in `doing` assigned to me (`hackathon_overview` if you don't know its id).",
+        "2. Make sure the work is committed and pushed, and get the commit or pull request link.",
+        "3. Call `update_task` with status `done`.",
+        `4. Call \`post_note\` with a handoff of at most five lines: what's done${summary ? ` (${summary})` : ""}, the link, and what the next person needs to know. No secrets, keys or personal details.`,
+        "5. Call `next_tasks` and tell me what's open now.",
+      ]),
   );
 
   return server;

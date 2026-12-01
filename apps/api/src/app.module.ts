@@ -10,6 +10,7 @@ import { DiscoveryController } from "./discovery/discovery.controller";
 import { DiscoveryService } from "./discovery/refresh";
 import { HackathonsController } from "./hackathons.controller";
 import { HealthController } from "./health.controller";
+import { McpController } from "./mcp.controller";
 import { OAuthController, OAuthMiddleware } from "./oauth";
 import { SubmissionCheckService } from "./intel/submission-check";
 import { PortfolioController } from "./portfolio.controller";
@@ -18,7 +19,7 @@ import { MembersController, ProjectsController, TeamController } from "./team.co
 
 @Module({
   imports: [ScheduleModule.forRoot()],
-  controllers: [AuthController, AgentController, OAuthController, HealthController, HackathonsController, MembersController, ProjectsController, TeamController, DiscoveryController, PortfolioController, DeadlinesController],
+  controllers: [AuthController, AgentController, OAuthController, McpController, HealthController, HackathonsController, MembersController, ProjectsController, TeamController, DiscoveryController, PortfolioController, DeadlinesController],
   providers: [PrismaService, DiscoveryService, SubmissionCheckService, { provide: APP_FILTER, useClass: PrismaErrorsFilter }],
 })
 export class AppModule implements NestModule {

@@ -1,5 +1,7 @@
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppModule } from "./app.module";
@@ -39,6 +41,15 @@ const as = async (memberId: string, grantId?: string) => {
   await db.session.create({ data: { tokenHash: sha256(token), memberId, grantId, expiresAt: new Date(Date.now() + 86_400_000) } });
   return () => request.agent(app.getHttpServer()).set("authorization", `Bearer ${token}`);
 };
+/** The token of a member's connected agent, as the OAuth flow would issue it. */
+const agentToken = async (memberId: string) => {
+  const client = await db.agentClient.create({ data: { id: `c-${memberId}`, name: "Claude Code", redirectUris: ["http://127.0.0.1/callback"] } });
+  const grant = await db.agentGrant.create({ data: { memberId, clientId: client.id, refreshHash: `r-${memberId}`, refreshExpiresAt: new Date(Date.now() + 86_400_000) } });
+  const token = newToken();
+  await db.session.create({ data: { tokenHash: sha256(token), memberId, grantId: grant.id, expiresAt: new Date(Date.now() + 3_600_000) } });
+  return token;
+};
+
 const task = async (title: string, blockedByIds: string[] = []) =>
   (await (await as("m1"))().post(`/hackathons/${h}/tasks`).send({ title, blockedByIds }).expect(201)).body as { id: string };
 
@@ -86,5 +97,22 @@ describe("coding agents", () => {
     const first = (await agent().get("/me/briefing").expect(200)).body;
     expect(first.changes).toEqual([expect.objectContaining({ who: "Aina", kind: "note", text: "API is live at /v1" })]);
     expect((await agent().get("/me/briefing").expect(200)).body.changes).toEqual([]);
+  });
+
+  it("an agent working through /mcp acts as its own member", async () => {
+    const server = await app.listen(0, "127.0.0.1");
+    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    process.env.API_SELF_URL = base;
+    const t = await task("Pitch deck");
+    const mcp = new Client({ name: "test", version: "0" });
+    await mcp.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${await agentToken("m2")}` } } }));
+
+    const tools = (await mcp.listTools()).tools.map((x) => x.name);
+    expect(tools).toEqual(expect.arrayContaining(["briefing", "next_tasks", "claim_task", "update_task", "post_note"]));
+    const claimed = await mcp.callTool({ name: "claim_task", arguments: { hackathonId: h, taskId: t.id } });
+    expect(claimed.isError).toBeFalsy();
+    const log = await db.activity.findFirstOrThrow({ where: { text: 'Task "Pitch deck" claimed' }, include: { member: true } });
+    expect(log.member?.name).toBe("Wei Jie");
+    await mcp.close();
   });
 });
