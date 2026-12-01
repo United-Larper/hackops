@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
+const MCP_URL = process.env.MCP_URL ?? "http://127.0.0.1:4100";
 const HTTPS = (process.env.SITE_URL ?? "").startsWith("https:");
 
 // The script policy (with its per-request nonce) is set on pages in proxy.ts; these go on every response.
@@ -19,12 +20,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
-  // The two API routes that work without a session, served from this app's address, so the API itself never has
-  // to be reachable from outside the computer running HackOps. Each still needs its owner's fill token.
+  // API/MCP routes served from this app's address so internal services never have to be reachable directly.
+  // Each still enforces its own bearer/fill token.
   async rewrites() {
     return [
       { source: "/signup-profile", destination: `${API_URL}/signup-profile` },
       { source: "/calendar.ics", destination: `${API_URL}/calendar.ics` },
+      { source: "/mcp", destination: `${MCP_URL}/mcp` },
     ];
   },
 };

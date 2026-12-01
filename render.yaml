@@ -16,6 +16,8 @@ services:
         value: "24"
       - key: API_URL # read at build time too (next.config.ts rewrites); 127.0.0.1, not localhost, which may be ::1
         value: http://127.0.0.1:4000
+      - key: MCP_URL # read at build time (next.config.ts rewrites /mcp to the internal MCP HTTP process)
+        value: http://127.0.0.1:4100
       - key: DATABASE_URL # Neon pooled URL (host has "-pooler")
         sync: false
       - key: DATABASE_URL_UNPOOLED # Neon direct URL, for migrations

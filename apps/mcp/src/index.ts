@@ -6,7 +6,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { HackopsClient } from "./client";
 import { createHackopsMcpServer } from "./server";
 
-function checkBearer(req: IncomingMessage, expected: string | undefined): boolean {
+export function checkBearer(req: IncomingMessage, expected: string | undefined): boolean {
   if (!expected) return true;
   const auth = req.headers.authorization ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
@@ -53,19 +53,23 @@ async function startStdio() {
   console.error("HackOps MCP server running on stdio");
 }
 
-async function startHttp() {
-  const host = process.env.MCP_HOST || "127.0.0.1";
-  const port = Number(process.env.MCP_PORT || 4100);
-  const authToken = process.env.MCP_AUTH_TOKEN?.trim() || undefined;
-  const client = new HackopsClient();
+export function createMcpHttpServer(
+  client = new HackopsClient(),
+  opts: { authToken?: string; requireAuth?: boolean } = {},
+) {
+  const authToken = opts.authToken;
+  const requireAuth = opts.requireAuth ?? false;
 
-  const httpServer = createServer(async (req, res) => {
+  return createServer(async (req, res) => {
     const path = (req.url ?? "/").split("?")[0];
     if (req.method === "GET" && path === "/health") {
       return sendJson(res, 200, { ok: true, service: "hackops-mcp" });
     }
     if (path !== "/mcp") {
       return sendJson(res, 404, { error: "Not found" });
+    }
+    if (requireAuth && !authToken) {
+      return sendJson(res, 503, { error: "MCP_AUTH_TOKEN is not configured on this server" });
     }
     if (!checkBearer(req, authToken)) {
       res.setHeader("www-authenticate", "Bearer");
@@ -90,6 +94,17 @@ async function startHttp() {
     await server.connect(transport);
     await transport.handleRequest(req, res, body);
   });
+}
+
+async function startHttp() {
+  const host = process.env.MCP_HOST || "127.0.0.1";
+  const port = Number(process.env.MCP_PORT || 4100);
+  const authToken = process.env.MCP_AUTH_TOKEN?.trim() || undefined;
+  const requireAuth = process.env.MCP_REQUIRE_AUTH === "1";
+  if (requireAuth && !authToken) {
+    console.error("MCP_AUTH_TOKEN is not set; /mcp will return 503 until configured.");
+  }
+  const httpServer = createMcpHttpServer(new HackopsClient(), { authToken, requireAuth });
 
   httpServer.listen(port, host, () => {
     console.error(`HackOps MCP server listening on http://${host}:${port}/mcp`);
@@ -97,7 +112,9 @@ async function startHttp() {
 }
 
 const useHttp = process.argv.includes("--http") || process.env.MCP_TRANSPORT === "http";
-(useHttp ? startHttp() : startStdio()).catch((err) => {
-  console.error("Fatal HackOps MCP error:", err);
-  process.exit(1);
-});
+if (require.main === module) {
+  (useHttp ? startHttp() : startStdio()).catch((err) => {
+    console.error("Fatal HackOps MCP error:", err);
+    process.exit(1);
+  });
+}

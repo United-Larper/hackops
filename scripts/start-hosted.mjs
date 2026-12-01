@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const api = join(root, "apps/api");
+const mcp = join(root, "apps/mcp");
 const web = join(root, "apps/web");
 const bin = (dir, name) => join(dir, "node_modules/.bin", name);
 
@@ -15,10 +16,22 @@ execFileSync(bin(api, "prisma"), ["migrate", "deploy"], { cwd: api, stdio: "inhe
 const children = [
   // PORT here is the API's own: the host's PORT belongs to the web app.
   spawn(process.execPath, ["dist/main.js"], { cwd: api, stdio: "inherit", env: { ...process.env, PORT: "4000", HOST: "127.0.0.1" } }),
+  spawn(process.execPath, ["dist/index.js", "--http"], {
+    cwd: mcp,
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      MCP_HOST: "127.0.0.1",
+      MCP_PORT: "4100",
+      MCP_REQUIRE_AUTH: "1",
+      HACKOPS_API_URL: "http://127.0.0.1:4000",
+      HACKOPS_WEB_URL: process.env.SITE_URL ?? "http://localhost:3200",
+    },
+  }),
   spawn(bin(web, "next"), ["start", "-p", process.env.PORT ?? "3200", "-H", "0.0.0.0"], {
     cwd: web,
     stdio: "inherit",
-    env: { ...process.env, API_URL: "http://127.0.0.1:4000" },
+    env: { ...process.env, API_URL: "http://127.0.0.1:4000", MCP_URL: "http://127.0.0.1:4100" },
   }),
 ];
 
