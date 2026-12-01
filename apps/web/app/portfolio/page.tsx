@@ -66,7 +66,7 @@ export default async function PortfolioPage({ searchParams }: Props) {
             </Link>
           )}
           {data && data.members.length > 0 && (
-            <nav aria-label="Whose entries" className="-mx-2.5 flex flex-wrap gap-x-1 sm:ml-auto">
+            <nav aria-label="Whose entries" className="-mx-2.5 flex flex-wrap gap-x-1 lg:ml-auto">
               <SwitchLink href={qs({ category: s.category })} active={!member}>All entries</SwitchLink>
               {data.members.map((m) => (
                 <SwitchLink key={m.id} href={qs({ ...s, member: m.id })} active={member?.id === m.id}>{m.name}</SwitchLink>
@@ -150,7 +150,7 @@ function Entry({ e, highlight, filters }: { e: PortfolioEntryDto; highlight?: st
           {e.sample && <SampleTag />}
         </p>
 
-        <h2 className="mt-3 font-display text-[36px] leading-none font-extrabold tracking-[-0.01em] text-balance sm:text-[52px]">
+        <h2 className="mt-3 font-display text-[30px] leading-none font-extrabold tracking-[-0.01em] text-balance sm:text-[36px]">
           {p?.name ?? <span className="text-muted">Project not linked yet</span>}
         </h2>
         {p?.description && <p className="mt-2.5 max-w-[62ch] text-[15px] leading-relaxed sm:text-base">{p.description}</p>}
@@ -160,6 +160,7 @@ function Entry({ e, highlight, filters }: { e: PortfolioEntryDto; highlight?: st
             {p.tech.map((t) => <li key={t} className="rounded-[3px] bg-panel-2 px-2 py-0.5 text-xs font-medium">{t}</li>)}
           </ul>
         )}
+        {e.categories.length > 0 && <p className="mt-2.5 text-xs text-muted">{e.categories.map((c) => c.name).join(" · ")}</p>}
         {links.length > 0 && (
           <ul aria-label="Links" className="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-5">
             {links.map((l) => (
@@ -171,10 +172,9 @@ function Entry({ e, highlight, filters }: { e: PortfolioEntryDto; highlight?: st
             ))}
           </ul>
         )}
-        {e.categories.length > 0 && <p className="mt-3 text-xs text-muted">{e.categories.map((c) => c.name).join(" · ")}</p>}
       </article>
 
-      <section aria-label={`Team for ${e.title}`} className="bg-rail px-5 py-5 text-rail-text sm:px-6">
+      <section aria-label={`Team for ${e.title}`} className="border-t border-rail-line bg-rail px-5 py-5 text-rail-text sm:px-6 md:border-t-0">
         <h3 className="font-display text-[15px] font-bold tracking-[0.06em] text-gold uppercase">Team sheet</h3>
         {e.team.length === 0 ? (
           <p className="mt-3 text-sm text-rail-muted">No line-up recorded.</p>
@@ -189,8 +189,8 @@ function Entry({ e, highlight, filters }: { e: PortfolioEntryDto; highlight?: st
                     aria-current={me ? "true" : undefined}
                     className={`flex min-h-11 items-center justify-between gap-4 py-2 transition-colors hover:text-rail-strong ${me ? "text-gold" : ""}`}
                   >
-                    <span className="font-display text-[17px] font-bold tracking-[0.05em] uppercase">{ROLE_LABEL[t.role]}</span>
-                    <span className={`truncate text-[15px] ${me ? "font-semibold" : ""}`}>{t.name}</span>
+                    <span className={`font-display text-[13px] font-bold tracking-[0.06em] uppercase ${me ? "text-gold/80" : "text-rail-muted"}`}>{ROLE_LABEL[t.role]}</span>
+                    <span className={`truncate text-[15px] font-semibold ${me ? "text-gold" : "text-rail-strong"}`}>{t.name}</span>
                   </Link>
                 </li>
               );
