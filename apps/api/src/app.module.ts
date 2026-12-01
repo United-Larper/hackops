@@ -2,6 +2,7 @@ import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common
 import { APP_FILTER } from "@nestjs/core";
 import { ScheduleModule } from "@nestjs/schedule";
 import { AuthMiddleware } from "./auth";
+import { AgentController } from "./agent.controller";
 import { AuthController } from "./auth.controller";
 import { PrismaErrorsFilter } from "./common/prisma-errors.filter";
 import { DeadlinesController } from "./deadlines.controller";
@@ -16,7 +17,7 @@ import { MembersController, ProjectsController, TeamController } from "./team.co
 
 @Module({
   imports: [ScheduleModule.forRoot()],
-  controllers: [AuthController, HealthController, HackathonsController, MembersController, ProjectsController, TeamController, DiscoveryController, PortfolioController, DeadlinesController],
+  controllers: [AuthController, AgentController, HealthController, HackathonsController, MembersController, ProjectsController, TeamController, DiscoveryController, PortfolioController, DeadlinesController],
   providers: [PrismaService, DiscoveryService, SubmissionCheckService, { provide: APP_FILTER, useClass: PrismaErrorsFilter }],
 })
 export class AppModule implements NestModule {
