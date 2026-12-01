@@ -5,6 +5,7 @@ HackOps is the team's hackathon manager. It finds hackathons, runs each one as a
 | File | What it is |
 |---|---|
 | [spec.md](spec.md) | **What** is being built and why: every decision from the planning session |
+| [mcp-and-skills.md](mcp-and-skills.md) | Connect Claude Desktop, Claude.ai, Claude Code, Gemini CLI, or Antigravity via MCP & Skill |
 | [phases/00-scaffold.md](phases/00-scaffold.md) | pnpm workspace, `@hackops/shared`, NestJS API with health check and Prisma, Next.js web, GitHub repo |
 | [phases/01-design-system-and-shell.md](phases/01-design-system-and-shell.md) | Visual direction from reference sites, tokens, type, outside SVG icons and logo, app shell and navigation |
 | [phases/02-core-data-and-api.md](phases/02-core-data-and-api.md) | Prisma schema, seed data, REST endpoints, stage changes, activity log |
