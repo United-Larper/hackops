@@ -1,4 +1,4 @@
-import { clockTime, shortDate } from "@/lib/time";
+import { clockTime, shortDate, shortDayMonth } from "@/lib/time";
 import { getWorkspace, initials } from "@/lib/workspace";
 import { NoteForm } from "./note-form";
 
@@ -16,11 +16,11 @@ export default async function ActivityTab({ params }: { params: Promise<{ id: st
         {h.activity.length === 0 ? (
           <p className="text-[15px] text-muted">Nothing yet. Changes and notes show up here as the team works.</p>
         ) : (
-          <ol className="flex flex-col">
+          <ol className="divide-y divide-line">
             {h.activity.map((a) =>
               a.kind === "note" ? (
-                <li key={a.id} className="my-1.5 flex gap-3 rounded-[10px] border border-line bg-panel px-4 py-3">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-rail font-display text-xs font-bold text-rail-strong" aria-hidden>
+                <li key={a.id} className="flex gap-3 border-l-2 border-line-strong bg-panel-2/40 px-3 py-2.5">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-rail font-display text-xs font-bold text-rail-strong" aria-hidden>
                     {a.member ? initials(a.member.name) : "?"}
                   </span>
                   <div className="min-w-0">
@@ -31,9 +31,9 @@ export default async function ActivityTab({ params }: { params: Promise<{ id: st
                   </div>
                 </li>
               ) : (
-                <li key={a.id} className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 border-b border-line px-1 py-2 text-sm last:border-b-0">
+                <li key={a.id} className="grid grid-cols-[108px_minmax(0,1fr)] gap-3 px-1 py-2 text-sm">
                   <span className="font-display font-bold text-muted tabular-nums">
-                    {shortDate(a.createdAt).split(" ").slice(1).join(" ")} {clockTime(a.createdAt)}
+                    {shortDayMonth(a.createdAt)} {clockTime(a.createdAt)}
                   </span>
                   <span>
                     {a.text}

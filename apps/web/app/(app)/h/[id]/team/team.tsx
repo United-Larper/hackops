@@ -30,7 +30,10 @@ export function TeamForm({
   const chosen = members.filter((m) => picks[m.id].on);
   const gaps = skillGaps(categories.map((c) => c.slug), chosen.map((m) => ({ role: picks[m.id].role, skills: m.skills })));
   const catName = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug;
-  const set = (id: string, p: Partial<Pick>) => setPicks((s) => ({ ...s, [id]: { ...s[id], ...p } }));
+  const set = (id: string, p: Partial<Pick>) => {
+    setPicks((s) => ({ ...s, [id]: { ...s[id], ...p } }));
+    if (p.on === false && accountable === id) setAccountable("");
+  };
 
   function save() {
     const owner = chosen.some((m) => m.id === accountable) ? accountable : "";
@@ -110,8 +113,8 @@ export function TeamForm({
           </p>
         </div>
         <p className="text-[13px] text-muted">
-          Exactly one person is accountable; they become the hackathon&apos;s owner on the board.
-          {teamSizeMax ? ` Teams of up to ${teamSizeMax} for this event.` : ""}
+          One accountable member becomes the board owner.
+          {teamSizeMax ? ` Max ${teamSizeMax} per team.` : ""}
           {teamSizeMax && chosen.length > teamSizeMax ? <strong className="text-text"> {chosen.length} picked is over the limit.</strong> : null}
         </p>
       </form>
@@ -119,7 +122,7 @@ export function TeamForm({
       <section aria-labelledby="gaps-h" aria-live="polite" className="rounded-[10px] border border-line bg-panel px-5 py-4">
         <h2 id="gaps-h" className="font-display text-xl font-bold">Gaps</h2>
         {chosen.length === 0 ? (
-          <p className="mt-2 text-[15px] text-muted">Pick who&apos;s in to see which roles and skills the team is missing.</p>
+          <p className="mt-2 text-[15px] text-muted">Pick who&apos;s in to check roles and skills.</p>
         ) : gaps.roles.length === 0 && gaps.skills.length === 0 ? (
           <p className="mt-2 flex items-center gap-1.5 text-[15px]"><Icon name="check" size={16} /> Every role and category need is covered.</p>
         ) : (
@@ -132,7 +135,6 @@ export function TeamForm({
             ))}
           </ul>
         )}
-        <p className="mt-3 border-t border-line pt-3 text-[13px] text-muted">A rough guide from the event&apos;s categories and the skills on each member&apos;s profile.</p>
       </section>
     </div>
   );

@@ -44,7 +44,7 @@ export function TaskBoard({ hackathonId, tasks, members }: { hackathonId: string
   return (
     <div className="flex flex-col gap-4">
       <AddTask hackathonId={hackathonId} members={members} onDone={report} />
-      <p role="status" aria-live="polite" className="flex min-h-6 items-center gap-1.5 text-sm text-muted">
+      <p role="status" aria-live="polite" className={status ? "flex items-center gap-1.5 text-sm text-muted" : "sr-only"}>
         {status?.error && <Icon name="warning-circle" size={16} className="text-text" />}
         <span className={status?.error ? "font-medium text-text" : ""}>{status?.text}</span>
       </p>
@@ -55,7 +55,7 @@ export function TaskBoard({ hackathonId, tasks, members }: { hackathonId: string
             return (
               <li
                 key={col.status}
-                className="flex min-h-[260px] snap-start flex-col"
+                className="flex min-h-[180px] snap-start flex-col"
                 onDragOver={(e) => {
                   if (!e.dataTransfer.types.includes(DRAG)) return;
                   e.preventDefault();
@@ -75,7 +75,7 @@ export function TaskBoard({ hackathonId, tasks, members }: { hackathonId: string
                   {list.map((t) => (
                     <TaskCard key={t.id} t={t} onMove={(to) => setTaskStatus(t, to)} onEdit={() => setEditing(t)} />
                   ))}
-                  {list.length === 0 && <li className="flex-1 rounded-lg border border-dashed border-line p-3 text-sm text-muted">{col.hint}</li>}
+                  {list.length === 0 && <li className="rounded-lg border border-dashed border-line p-3 text-sm text-muted">{col.hint}</li>}
                 </ul>
               </li>
             );
@@ -160,7 +160,7 @@ function AddTask({ hackathonId, members, onDone }: { hackathonId: string; member
     <form
       ref={form}
       aria-label="Add a task"
-      className="flex flex-wrap items-end gap-x-3 gap-y-2"
+      className="flex flex-wrap items-center gap-2"
       action={(fd) =>
         start(async () => {
           const title = String(fd.get("title")).trim();
@@ -170,21 +170,12 @@ function AddTask({ hackathonId, members, onDone }: { hackathonId: string; member
         })
       }
     >
-      <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-muted">
-        New task
-        <input name="title" required maxLength={200} placeholder="e.g. Record the demo video" className={field} />
-      </label>
-      <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-        Assignee
-        <select name="assignee" className={field}>
-          <option value="">Unassigned</option>
-          {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-        Due (MYT)
-        <input name="due" type="date" className={field} />
-      </label>
+      <input name="title" required maxLength={200} aria-label="New task" placeholder="Add a task…" className={`${field} min-w-56 flex-1`} />
+      <select name="assignee" aria-label="Assignee" className={field}>
+        <option value="">Unassigned</option>
+        {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+      </select>
+      <input name="due" type="date" aria-label="Due date (MYT)" title="Due date (MYT)" className={field} />
       <button disabled={pending} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line-strong bg-panel px-3.5 text-sm font-semibold transition-colors hover:bg-text hover:text-ground disabled:opacity-50">
         <Icon name="plus" size={15} /> {pending ? "Adding" : "Add task"}
       </button>

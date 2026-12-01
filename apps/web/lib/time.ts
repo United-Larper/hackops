@@ -12,6 +12,7 @@ export const dayName = (d: Date | string) => weekday.format(new Date(d)).toUpper
 export const dayOfMonth = (d: Date | string) => dom.format(new Date(d));
 export const monthName = (d: Date | string) => mon.format(new Date(d)).toUpperCase();
 export const shortDate = (d: Date | string) => `${weekday.format(new Date(d))} ${dayMonth.format(new Date(d))}`;
+export const shortDayMonth = (d: Date | string) => dayMonth.format(new Date(d));
 export const clockTime = (d: Date | string) => hm.format(new Date(d));
 export const sameDay = (a: Date, b: Date) => a.toLocaleDateString("en-CA", { timeZone: MYT }) === b.toLocaleDateString("en-CA", { timeZone: MYT });
 
