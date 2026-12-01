@@ -5,19 +5,15 @@ import { api } from "@/lib/api";
 import { Fixtures, type Fixture } from "./fixtures";
 
 /**
- * Page title in condensed display type, optional filters, primary action on the right,
- * then this week's fixtures (the due-soon slot) on every app page.
+ * Page title in condensed display type, optional filters, and primary action on the right.
  */
 export function PageHeader({ title, filters, action }: { title: string; filters?: ReactNode; action?: ReactNode }) {
   return (
-    <>
-      <header className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <h1 className="font-display text-[34px] leading-none font-bold tracking-[-0.01em] sm:text-[40px]">{title}</h1>
-        {filters && <div className="flex flex-wrap gap-2">{filters}</div>}
-        {action && <div className="ml-auto">{action}</div>}
-      </header>
-      <DueSoon />
-    </>
+    <header className="flex flex-wrap items-center gap-x-5 gap-y-3">
+      <h1 className="font-display text-[34px] leading-none font-bold tracking-[-0.01em] sm:text-[40px]">{title}</h1>
+      {filters && <div className="flex flex-wrap gap-2">{filters}</div>}
+      {action && <div className="ml-auto">{action}</div>}
+    </header>
   );
 }
 
@@ -30,8 +26,8 @@ const toFixture = (d: GroupedDueItem): Fixture => ({
   href: d.task ? `/h/${d.hackathonId}/tasks` : d.kind === "check" ? `/h/${d.hackathonId}/links` : `/h/${d.hackathonId}`,
 });
 
-/** The next 7 days' deadlines. If the API is down the panel says so instead of failing the page. */
-async function DueSoon() {
+/** The next 7 days' deadlines. Mounted where deadline triage lives; hides cleanly when empty. */
+export async function DueSoon() {
   const items = await api<GroupedDueItem[]>("/deadlines?days=7").catch((e: unknown) => {
     unstable_rethrow(e); // let the sign-in redirect through
     console.error("Due-soon panel:", e);

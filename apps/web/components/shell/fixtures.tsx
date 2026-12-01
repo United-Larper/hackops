@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { DueGroup } from "@hackops/shared";
-import { clockTime, countdown, dayName, dayOfMonth, isUrgent, monthName } from "@/lib/time";
+import { clockTime, countdown, isUrgent, shortDate } from "@/lib/time";
 import { Icon } from "../icon";
 
 export type Fixture = {
@@ -24,16 +24,13 @@ function row(items: Fixture[], f: Fixture, i: number, now: Date) {
       )}
       <Link
         href={f.href}
-        className="grid grid-cols-[64px_64px_1fr_auto] items-center gap-x-3 border-t border-rail-line py-2 text-[15px] transition-colors duration-150 hover:bg-rail-2 sm:grid-cols-[80px_90px_minmax(0,1fr)_minmax(200px,1fr)_110px]"
+        className="grid grid-cols-[76px_54px_1fr_auto] items-center gap-x-3 border-t border-rail-line py-2 text-[15px] transition-colors duration-150 hover:bg-rail-2 sm:grid-cols-[96px_70px_minmax(0,1fr)_minmax(200px,1fr)_96px]"
       >
-        <span className="font-display text-xl leading-none font-bold">
-          {dayName(f.at)} {dayOfMonth(f.at)}
-          <small className="block font-sans text-xs font-semibold tracking-[0.06em] text-rail-muted">{monthName(f.at)}</small>
-        </span>
-        <span className={`font-display text-[22px] font-bold tabular-nums ${urgent ? "text-live" : ""}`}>{clockTime(f.at)}</span>
-        <span className="truncate">{f.event}</span>
+        <span className="font-display text-[17px] font-bold tracking-[0.02em] text-rail-text tabular-nums">{shortDate(f.at)}</span>
+        <span className={`font-display text-lg font-bold tabular-nums ${urgent ? "text-live" : ""}`}>{clockTime(f.at)}</span>
+        <span className="truncate font-medium">{f.event}</span>
         <span className="truncate text-rail-muted max-sm:hidden">{f.what}</span>
-        <span className={`text-right font-display text-xl font-bold tabular-nums ${urgent ? "text-live" : ""}`}>{countdown(f.at, now)}</span>
+        <span className={`text-right font-display text-lg font-bold tabular-nums ${urgent ? "text-live" : ""}`}>{countdown(f.at, now)}</span>
       </Link>
     </li>
   );
@@ -41,20 +38,19 @@ function row(items: Fixture[], f: Fixture, i: number, now: Date) {
 
 /**
  * The due-soon slot: the next 7 days' deadlines as fixtures grouped by MYT day, kick-off times in MYT.
- * On phones only the next fixture shows. `items: null` means the deadlines couldn't be loaded.
+ * Returns null when nothing is due so empty weeks take zero space. `items: null` renders an API error line.
  */
 export function Fixtures({ items, now = new Date() }: { items: Fixture[] | null; now?: Date }) {
+  if (items && items.length === 0) return null;
   return (
     <section aria-labelledby="fixtures-h" className="rail rounded-[10px] border border-rail-line bg-rail px-4 py-3 text-rail-strong sm:px-5">
       <h2 id="fixtures-h" className="font-display text-[17px] font-bold tracking-[0.06em] text-gold uppercase">
         This week&rsquo;s fixtures
       </h2>
-      {!items?.length ? (
+      {!items ? (
         <p className="flex items-center gap-2 py-2 text-[15px] text-rail-text">
-          <Icon name={items ? "calendar-blank" : "warning-circle"} />
-          {items
-            ? "Nothing due this week. Registration and submission deadlines land here as you register."
-            : "Deadlines couldn't be loaded. Is the HackOps API running?"}
+          <Icon name="warning-circle" />
+          Deadlines couldn&apos;t be loaded. Is the HackOps API running?
         </p>
       ) : (
         <>

@@ -176,7 +176,7 @@ A committed two-colour shell (ink and gold) over a neutral ground, with three st
 
 ## Layout
 
-A fixed 220px ink rail on the left from 768px up; on phones it becomes an ink top bar (wordmark, settings) and a five-item ink bottom bar (Discover, Board, Team, Projects, Portfolio), with safe-area padding. The work area runs fluid with 28px side padding (16px on phones) and a 20px vertical rhythm between header, fixtures and content. Every app page opens with the same sequence: title row (title, filters, primary action), the fixtures panel, then the page's content. The board is five equal columns with 14px gaps; below 1000px it scrolls sideways rather than squeezing.
+A fixed 220px ink rail on the left from 768px up; on phones it becomes an ink top bar (wordmark) and a five-item ink bottom bar (Discover, Board, Team, Projects, Settings), with safe-area padding. The work area runs fluid with 28px side padding (16px on phones) and a 20px vertical rhythm between header, filters and content. Every app page opens with the same title row (title, filters, primary action); on the Board, the fixtures panel sits above the columns whenever deadlines are due. The board is five equal columns with 14px gaps; below 1000px it scrolls sideways rather than squeezing.
 
 ## Elevation & Depth
 
@@ -218,7 +218,7 @@ Gently squared corners: 3px on tags and form-guide squares, 6px on controls and 
 - **Mobile bottom bar:** five items, icon over an 11px label, 56px tall targets, active item in gold.
 
 ### Fixtures panel (signature)
-The due-soon slot on every app page: an ink panel headed "This week's fixtures" in gold condensed caps. Rows sit under Today, Tomorrow and This week headings (13px condensed caps, Rail Muted) by MYT day. Each row links to its hackathon: day and date tile (month underneath), kick-off time in MYT, event (the task's name for a task), what's due, countdown. Rows due within 24 hours turn their time and countdown Signal Red. After five rows the rest fold behind a native "N more this week" toggle. On phones only the next fixture shows.
+The due-soon slot on the Board (hidden when nothing is due): an ink panel headed "This week's fixtures" in gold condensed caps. Rows sit under Today, Tomorrow and This week headings (13px condensed caps, Rail Muted) by MYT day. Each row links to its hackathon: short MYT date, kick-off time in MYT, event (the task's name for a task), what's due, countdown. Rows due within 24 hours turn their time and countdown Signal Red. After five rows the rest fold behind a native "N more this week" toggle. On phones only the next fixture shows.
 
 ### Match clock (signature)
 HH:MM:SS in 30px condensed 800, ticking once a second, with an uppercase label ("Live · to submission"). Signal Red on ink, Signal Red Text on light. Reads "Full time" once the deadline passes.

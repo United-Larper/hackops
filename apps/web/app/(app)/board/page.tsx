@@ -2,7 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { BoardDto, CategoryDto, MemberDto } from "@hackops/shared";
-import { EmptyState, PageHeader } from "@/components/shell/page-header";
+import { DueSoon, EmptyState, PageHeader } from "@/components/shell/page-header";
 import { api, ApiError } from "@/lib/api";
 import { Board } from "./board";
 
@@ -107,6 +107,8 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
           </Link>
         )}
       </form>
+
+      <DueSoon />
 
       {error || !board ? (
         <EmptyState title="Can't reach the API">{error}</EmptyState>

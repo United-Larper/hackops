@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { ROLES, type PortfolioDto, type PortfolioEntryDto } from "@hackops/shared";
 import { Icon } from "@/components/icon";
@@ -7,6 +8,7 @@ import { Wordmark } from "@/components/shell/rail";
 import { ResultSquare } from "@/components/result";
 import { api, ApiError } from "@/lib/api";
 import { PROJECT_LINKS, ROLE_LABEL } from "@/lib/format";
+import { SESSION_COOKIE } from "@/lib/session-cookie";
 import { MYT } from "@/lib/time";
 
 // Public, read-only, outside the app shell. Filters live in the URL: ?member= is the link a member puts in a CV.
@@ -33,7 +35,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function PortfolioPage({ searchParams }: Props) {
-  const s = await searchParams;
+  const [s, jar] = await Promise.all([searchParams, cookies()]);
+  const signedIn = jar.has(SESSION_COOKIE);
   let data: PortfolioDto | null = null;
   let error: string | null = null;
   try {
@@ -50,12 +53,18 @@ export default async function PortfolioPage({ searchParams }: Props) {
 
   return (
     <div className="min-h-dvh bg-ground text-text">
-      <header className="bg-rail text-rail-text">
+      <header className="rail bg-rail text-rail-text">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3.5 sm:px-8 lg:px-14">
           <p className="flex items-center gap-3">
             <Wordmark size={24} />
             <span className="text-sm text-rail-muted">{team}</span>
           </p>
+          {signedIn && (
+            <Link href="/board" className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-rail-text transition-colors hover:bg-rail-2 hover:text-rail-strong">
+              <Icon name="arrow-right" size={14} className="rotate-180" />
+              Back to board
+            </Link>
+          )}
           {data && data.members.length > 0 && (
             <nav aria-label="Whose entries" className="-mx-2.5 flex flex-wrap gap-x-1 sm:ml-auto">
               <SwitchLink href={qs({ category: s.category })} active={!member}>All entries</SwitchLink>

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import type { CategoryDto, MeDto, MemberDto, TeamDto } from "@hackops/shared";
+import { Icon } from "@/components/icon";
 import { EmptyState, PageHeader } from "@/components/shell/page-header";
 import { api, ApiError } from "@/lib/api";
 import { logout } from "@/lib/actions";
@@ -49,12 +50,12 @@ export default async function SettingsPage() {
       ) : (
         <div className="flex max-w-3xl flex-col gap-10">
           {me && (
-            <section aria-label="Your account" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] border border-line bg-panel px-5 py-4">
+            <section aria-label="Your account" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] border border-line bg-panel px-5 py-4 md:hidden">
               <p className="min-w-0 flex-1 text-[15px]">
                 Signed in as <span className="font-semibold">{me.name}</span>
               </p>
               <Link href={`/team/${me.id}`} className="min-h-10 content-center rounded-md border border-line px-3.5 text-sm font-semibold hover:border-line-strong">
-                Your details and password
+                Your details
               </Link>
               <form action={logout}>
                 <button className="min-h-10 rounded-md border border-line px-3.5 text-sm font-semibold hover:border-line-strong">Sign out</button>
@@ -62,7 +63,12 @@ export default async function SettingsPage() {
             </section>
           )}
           <section aria-labelledby="team-h" className="flex flex-col gap-3">
-            <h2 id="team-h" className="font-display text-2xl font-bold">Team profile</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="team-h" className="font-display text-2xl font-bold">Team profile</h2>
+              <Link href="/portfolio" className="inline-flex items-center gap-1 text-sm font-semibold underline underline-offset-4 hover:no-underline md:hidden">
+                Public portfolio <Icon name="arrow-right" size={13} className="-rotate-45" />
+              </Link>
+            </div>
             <TeamForm team={team} categories={categories} />
           </section>
 
