@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { BoardDto, CategoryDto, MemberDto } from "@hackops/shared";
+import { FilterSelect } from "@/components/filter-select";
 import { DueSoon, EmptyState, PageHeader } from "@/components/shell/page-header";
 import { api, ApiError } from "@/lib/api";
 import { Board } from "./board";
@@ -18,15 +19,13 @@ const qs = (s: Search, change: Partial<Search> = {}) => {
   return out ? `?${out}` : "";
 };
 
-const select = "min-h-9 rounded-md border border-line bg-panel px-2.5 text-sm text-text";
-
 function Toggle({ s, name, children }: { s: Search; name: "week" | "skipped"; children: string }) {
   const on = s[name] === "1";
   return (
     <Link
       href={`/board${qs(s, { [name]: on ? "" : "1" })}`}
       aria-pressed={on}
-      className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors ${
+      className={`inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors ${
         on ? "border-line-strong bg-text text-ground" : "border-line bg-panel hover:border-line-strong"
       }`}
     >
@@ -53,60 +52,62 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
   }
   const filtered = Boolean(s.category || s.owner || s.region || s.mode || s.week);
   const total = board ? Object.values(board).flat().length : 0;
+  const query = qs(s).slice(1);
 
   return (
     <>
       <PageHeader title="Board" />
 
-      <form method="get" className="flex flex-wrap items-end gap-x-4 gap-y-3" aria-label="Filter the board">
-        {s.week && <input type="hidden" name="week" value="1" />}
-        {s.skipped && <input type="hidden" name="skipped" value="1" />}
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-          Category
-          <select name="category" defaultValue={s.category ?? ""} className={select}>
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>{c.name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-          Owner
-          <select name="owner" defaultValue={s.owner ?? ""} className={select}>
-            <option value="">Anyone</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>{m.name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-          Region
-          <select name="region" defaultValue={s.region ?? ""} className={select}>
-            <option value="">Everywhere</option>
-            <option value="malaysia">Malaysia</option>
-            <option value="overseas">Overseas</option>
-            <option value="online">Online</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-          Format
-          <select name="mode" defaultValue={s.mode ?? ""} className={select}>
-            <option value="">Online or in person</option>
-            <option value="online">Online</option>
-            <option value="in_person">In person</option>
-          </select>
-        </label>
-        <button className="min-h-9 rounded-md border border-line bg-panel px-3.5 text-sm font-semibold hover:bg-panel-2">Apply</button>
-        <div className="flex flex-wrap gap-1.5">
-          <Toggle s={s} name="week">Due this week</Toggle>
-          <Toggle s={s} name="skipped">Show skipped</Toggle>
-        </div>
+      <div role="search" className="flex flex-wrap items-center gap-2" aria-label="Filter the board">
+        <FilterSelect
+          basePath="/board"
+          query={query}
+          name="category"
+          value={s.category ?? ""}
+          ariaLabel="Category"
+          options={[{ value: "", label: "All categories" }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]}
+        />
+        <FilterSelect
+          basePath="/board"
+          query={query}
+          name="owner"
+          value={s.owner ?? ""}
+          ariaLabel="Owner"
+          options={[{ value: "", label: "Any owner" }, ...members.map((m) => ({ value: m.id, label: m.name }))]}
+        />
+        <FilterSelect
+          basePath="/board"
+          query={query}
+          name="region"
+          value={s.region ?? ""}
+          ariaLabel="Region"
+          options={[
+            { value: "", label: "Everywhere" },
+            { value: "malaysia", label: "Malaysia" },
+            { value: "overseas", label: "Overseas" },
+            { value: "online", label: "Online" },
+          ]}
+        />
+        <FilterSelect
+          basePath="/board"
+          query={query}
+          name="mode"
+          value={s.mode ?? ""}
+          ariaLabel="Format"
+          options={[
+            { value: "", label: "Any format" },
+            { value: "online", label: "Online" },
+            { value: "in_person", label: "In person" },
+          ]}
+        />
+        <Toggle s={s} name="week">Due this week</Toggle>
+        <Toggle s={s} name="skipped">Show skipped</Toggle>
         {filtered && (
-          <Link href={`/board${qs({ skipped: s.skipped })}`} className="min-h-9 py-2 text-sm text-muted underline hover:text-text">
+          <Link href={`/board${qs({ skipped: s.skipped })}`} className="inline-flex h-9 items-center px-1.5 text-sm text-muted underline hover:text-text">
             Clear filters
           </Link>
         )}
-      </form>
+      </div>
 
       <DueSoon />
 

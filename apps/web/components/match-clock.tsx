@@ -12,7 +12,17 @@ function parts(ms: number) {
  * The signature move: a live countdown in condensed numerals, ticking once a second.
  * Signal red is reserved for this clock and for anything due within 24 hours.
  */
-export function MatchClock({ to, label = "Live · to submission", tone = "dark" }: { to: string; label?: string; tone?: "dark" | "light" }) {
+export function MatchClock({
+  to,
+  label,
+  tone = "dark",
+  compact = false,
+}: {
+  to: string;
+  label?: string;
+  tone?: "dark" | "light";
+  compact?: boolean;
+}) {
   const target = new Date(to).getTime();
   const [now, setNow] = useState(() => Date.now());
 
@@ -23,17 +33,18 @@ export function MatchClock({ to, label = "Live · to submission", tone = "dark" 
 
   const over = now >= target;
   const color = tone === "dark" ? "text-live" : "text-live-text";
+  const text = label ?? (compact ? "Live" : "Live · to submission");
   return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       <time
         dateTime={to}
         suppressHydrationWarning
-        className={`font-display text-[30px] leading-none font-extrabold ${color}`}
+        className={`font-display leading-none font-extrabold ${compact ? "text-[22px]" : "text-[30px]"} ${color}`}
         aria-label={over ? "Deadline passed" : `${parts(target - now).replaceAll(":", " ")} left`}
       >
         {parts(target - now)}
       </time>
-      <span className={`text-xs font-semibold tracking-[0.08em] uppercase ${color}`}>{over ? "Full time" : label}</span>
+      <span className={`text-xs font-semibold tracking-[0.08em] uppercase ${color}`}>{over ? "Full time" : text}</span>
     </div>
   );
 }
