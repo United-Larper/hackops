@@ -25,6 +25,9 @@ export function TaskBoard({ hackathonId, tasks, members }: { hackathonId: string
   const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null);
   const [over, setOver] = useState<TaskStatus | null>(null);
   const [editing, setEditing] = useState<TaskDto | null>(null);
+  const byId = new Map(shown.map((t) => [t.id, t]));
+  /** Titles of the tasks this one still waits on (blockers not done yet). */
+  const waitingOn = (t: TaskDto) => t.blockedBy.flatMap((id) => (byId.get(id) && byId.get(id)!.status !== "done" ? [byId.get(id)!.title] : []));
 
   const report = (r: { error?: string }, ok: string) => setStatus(r.error ? { text: r.error, error: true } : { text: ok });
   const setTaskStatus = (t: TaskDto, to: TaskStatus) => {
@@ -70,7 +73,7 @@ export function TaskBoard({ hackathonId, tasks, members }: { hackathonId: string
                   className={`flex flex-1 flex-col gap-2 rounded-lg transition-colors duration-150 ${over === col.status ? "bg-panel-2 outline-2 outline-offset-4 outline-line-strong" : ""}`}
                 >
                   {list.map((t) => (
-                    <TaskCard key={t.id} t={t} onMove={(to) => setTaskStatus(t, to)} onEdit={() => setEditing(t)} />
+                    <TaskCard key={t.id} t={t} waiting={waitingOn(t)} onMove={(to) => setTaskStatus(t, to)} onEdit={() => setEditing(t)} />
                   ))}
                   {list.length === 0 && <li className="rounded-lg border border-dashed border-line p-3 text-sm text-muted">{col.hint}</li>}
                 </ul>
@@ -83,6 +86,7 @@ export function TaskBoard({ hackathonId, tasks, members }: { hackathonId: string
         <EditTask
           t={editing}
           members={members}
+          tasks={shown}
           onClose={() => setEditing(null)}
           onSave={(fields) =>
             start(async () => {
@@ -102,7 +106,7 @@ export function TaskBoard({ hackathonId, tasks, members }: { hackathonId: string
   );
 }
 
-function TaskCard({ t, onMove, onEdit }: { t: TaskDto; onMove: (to: TaskStatus) => void; onEdit: () => void }) {
+function TaskCard({ t, waiting, onMove, onEdit }: { t: TaskDto; waiting: string[]; onMove: (to: TaskStatus) => void; onEdit: () => void }) {
   const done = t.status === "done";
   const overdue = !done && t.dueAt && new Date(t.dueAt).getTime() < Date.now();
   const urgent = !done && t.dueAt && isUrgent(t.dueAt);
@@ -119,6 +123,12 @@ function TaskCard({ t, onMove, onEdit }: { t: TaskDto; onMove: (to: TaskStatus) 
         {t.title}
         <span className="sr-only">, edit</span>
       </button>
+      {!done && waiting.length > 0 && (
+        <p className="flex items-start gap-1.5 text-[13px] leading-snug text-muted">
+          <Icon name="clock" size={13} className="mt-[3px] shrink-0" />
+          <span className="[overflow-wrap:anywhere]">Waiting on {waiting.join(", ")}</span>
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
         {t.assignee ? (
           <span className="inline-flex items-center gap-1.5">
@@ -181,10 +191,11 @@ function AddTask({ hackathonId, members, onDone }: { hackathonId: string; member
 }
 
 function EditTask({
-  t, members, onClose, onSave, onDelete,
+  t, members, tasks, onClose, onSave, onDelete,
 }: {
-  t: TaskDto; members: MemberDto[]; onClose: () => void; onSave: (f: TaskFields) => void; onDelete: () => void;
+  t: TaskDto; members: MemberDto[]; tasks: TaskDto[]; onClose: () => void; onSave: (f: TaskFields) => void; onDelete: () => void;
 }) {
+  const others = tasks.filter((x) => x.id !== t.id);
   return (
     <dialog
       ref={(el) => {
@@ -208,6 +219,8 @@ function EditTask({
           if (title !== t.title) next.title = title;
           if (assigneeId !== (t.assignee?.id ?? null)) next.assigneeId = assigneeId;
           if (due !== day(t.dueAt)) next.due = due || null;
+          const blockedByIds = fd.getAll("blockedBy").map(String);
+          if (blockedByIds.length !== t.blockedBy.length || blockedByIds.some((id) => !t.blockedBy.includes(id))) next.blockedByIds = blockedByIds;
           if (Object.keys(next).length) onSave(next);
           else onClose();
         }}
@@ -227,6 +240,20 @@ function EditTask({
           Due date (MYT)
           <input name="due" type="date" defaultValue={day(t.dueAt)} className="field" />
         </label>
+        {others.length > 0 && (
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-sm font-semibold">Waits on</legend>
+            <div className="flex max-h-44 flex-col gap-0.5 overflow-y-auto rounded-md border border-line px-2 py-1.5">
+              {others.map((o) => (
+                <label key={o.id} className="flex min-h-9 items-center gap-2.5 rounded px-1.5 text-[15px] hover:bg-panel-2">
+                  <input type="checkbox" name="blockedBy" value={o.id} defaultChecked={t.blockedBy.includes(o.id)} className="size-4 shrink-0 accent-rail" />
+                  <span className={`min-w-0 [overflow-wrap:anywhere] ${o.status === "done" ? "text-muted line-through decoration-1" : ""}`}>{o.title}</span>
+                </label>
+              ))}
+            </div>
+            <p className="text-[13px] text-muted">An agent only picks this task up once these are done.</p>
+          </fieldset>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button type="button" onClick={onDelete} className="min-h-10 rounded-md px-3 text-sm font-semibold text-muted underline hover:text-text">
             Remove task

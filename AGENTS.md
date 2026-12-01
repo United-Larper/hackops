@@ -11,13 +11,15 @@ The team's hackathon manager: discovery, a workspace per hackathon, team workloa
 - No AI attribution in commits or PRs: no `Co-Authored-By` trailer and no "Generated with" line.
 - Never invent real hackathons: `apps/api/data/my-hackathons.json` ships empty on purpose. Seed and demo rows carry `source: "demo"`.
 - `GET /portfolio` is public. Add each field by hand in `apps/api/src/portfolio.controller.ts`, never by spreading a model. Member contact and sign-up fields, decision notes, retro text and result notes never leave the API.
-- `GET /signup-profile` is the only route with open CORS (the bookmarklet calls it from third-party pages). It needs a member's own `fillToken` and returns only that member's sign-up fields plus the team name and pitch; never add CORS anywhere else.
+- `GET /signup-profile` is the only data route with open CORS (the bookmarklet calls it from third-party pages). It needs a member's own `fillToken` and returns only that member's sign-up fields plus the team name and pitch; never add CORS to any other data route.
+- The one other exception: the OAuth endpoints that connect coding agents (`/.well-known/oauth-*`, `/authorize`, `/token`, `/register`, `/revoke`) get open CORS from the MCP SDK's `mcpAuthRouter`. They use no cookies and return no member data; a code, PKCE verifier or refresh token in the body is the credential. Don't hand-roll them, and don't extend that CORS to anything else.
 - Every API route needs a signed-in session except the `PUBLIC` list in `apps/api/src/auth.ts`. Adding a route there makes it reachable by anyone on this computer: it needs a reason in its comment and its own check (like a token).
 - Secrets (password hashes, fill tokens) live only in `MemberSecret`, never on `Member`: `toMemberDto` spreads the Member row. Session tokens are stored only as SHA-256 hashes.
-- The API binds to `127.0.0.1` (`main.ts`), also when hosted (on Render, `scripts/start-hosted.mjs` runs it inside the one web service): only the web app reaches it, and it trusts the `x-client-address` the web app sends. The web app serves `/signup-profile` and `/calendar.ics` through rewrites in `next.config.ts`, and `proxy.ts` lists them as public.
+- The API binds to `127.0.0.1` (`main.ts`), also when hosted (on Render, `scripts/start-hosted.mjs` runs it inside the one web service): only the web app reaches it, and it trusts the `x-client-address` the web app sends. The web app serves `/signup-profile`, `/calendar.ics`, `/mcp` and the OAuth paths through rewrites in `next.config.ts`, and `proxy.ts` lists them as public.
 - Outbound fetches of user-typed URLs go through `pointsInward()` (`apps/api/src/intel/submission-check.ts`) first and use its `guarded` dispatcher, whose DNS lookup refuses private addresses at connect time; scraper fetches go through `get()` in `apps/api/src/discovery/http.ts`, which refuses redirects off the source's site.
 - In `apps/web/`, any `catch` around `api()` starts with `unstable_rethrow(e)`, or it swallows the redirect to /login on an expired session. Server actions need no CSRF code: Next.js rejects cross-origin action posts.
 - Pages carry a nonce CSP from `proxy.ts`: no inline `<script>` and no third-party scripts. Signed-in checks of your own password (password change, two-step) answer 403, so `lib/api.ts` can keep treating every 401 except sign-in as an expired session.
+- Coding agents (phase 16) sign in through OAuth and act as their member: an agent's access token is a `Session` row owned by an `AgentGrant`, so the ordinary routes, rules and activity log apply. The MCP tools in `apps/mcp` stay a thin client over those routes and return hand-picked fields, like the portfolio: no member contact fields, decision notes, retro text or results. Never put a member's password or token in an environment variable for hosted use.
 - Never cut corners on validation at the API boundary, escaping scraped text before showing it, scraper rate limits, or anything that submits a form in the team's name.
 - UI work uses the impeccable and ui-ux-pro-max skills against `apps/web/DESIGN.md`. Icons and the logo are SVG files in `apps/web/public/`, never a React icon package.
 
@@ -29,8 +31,8 @@ The team's hackathon manager: discovery, a workspace per hackathon, team workloa
 ## Running and verifying
 
 - Node 24 or later, pnpm 10.34.7 (`engines` and `packageManager` in the root `package.json`).
-- Before calling work done, run `pnpm check`. It builds `@hackops/shared` first; plain `pnpm test` and `pnpm typecheck` don't.
-- After editing `packages/shared`, run `pnpm --filter @hackops/shared build` before type-checking or testing api or web. Both read its `dist/`, not `src/`.
+- Before calling work done, run `pnpm check`. It builds `@hackops/shared` and `@hackops/mcp` first; plain `pnpm test` and `pnpm typecheck` don't.
+- After editing `packages/shared`, run `pnpm --filter @hackops/shared build` before type-checking or testing api or web. Both read its `dist/`, not `src/`. The same goes for `apps/mcp`: the API serves it from its `dist/` (`pnpm --filter @hackops/mcp build`).
 - `apps/web` has no tests. Check it with `pnpm --filter web typecheck` and `pnpm --filter web build`.
 - The API tests run in a `test` schema of the dev database (`DATABASE_SCHEMA`, `test/global-setup.ts`) and drop only that schema each run; app data is in `public`. Never point `apps/api/.env` at the prod branch. CI uses a Postgres container.
 - Restore demo data with `SEED_PASSWORD=… pnpm --filter api db:seed` (without it, members keep their passwords and new ones have none; use `pnpm --filter api set-password <email>`). Never use `db:reset`, which wipes the database. The seed doesn't clear `result`, `resultNote` or retro text; clear those through the API.

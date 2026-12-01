@@ -53,6 +53,8 @@ export type TaskDto = {
   assignee: MemberRefDto | null;
   dueAt: string | null;
   order: number;
+  /** Ids of tasks that must be done first. */
+  blockedBy: string[];
 };
 
 export type ActivityDto = { id: string; kind: "change" | "note"; text: string; member: MemberRefDto | null; createdAt: string };
@@ -159,3 +161,31 @@ export type WinnersDto = { organizer: string | null; brief: WinnersBrief | null 
 /** One line of the pre-submission check. `ok` is null when it couldn't be checked (e.g. a repo not on GitHub). */
 export type CheckItem = { key: "repo" | "readme" | "video" | "demo" | "checklist" | "tracks"; label: string; ok: boolean | null; detail: string };
 export type SubmissionCheckDto = { checkedAt: string; items: CheckItem[] };
+
+/**
+ * A task as a coding agent sees it (GET /me/next-tasks, /me/briefing). Hand-picked like the portfolio: an agent's output
+ * ends up in commits and chat logs, so no member contact fields, decision notes, retro text or results.
+ */
+export type AgentTaskDto = {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  dueAt: string | null;
+  assignee: string | null;
+  hackathon: { id: string; title: string };
+  blockedBy: { id: string; title: string; status: TaskStatus }[];
+};
+
+/** GET /me/briefing: what others did on my hackathons since my agent last asked, and what's open or due for me. */
+export type BriefingDto = {
+  since: string;
+  changes: { hackathon: { id: string; title: string }; who: string | null; kind: "change" | "note"; text: string; at: string }[];
+  openForMe: AgentTaskDto[];
+  dueSoon: AgentTaskDto[];
+};
+
+/** GET /me/agents: the coding agents I've connected. */
+export type AgentGrantDto = { id: string; name: string; connectedAt: string; lastUsedAt: string };
+
+/** GET /oauth/client/:id: what the approval page shows about an agent asking to connect. */
+export type AgentClientDto = { id: string; name: string; redirectUris: string[] };

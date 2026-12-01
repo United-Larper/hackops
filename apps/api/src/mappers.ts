@@ -6,11 +6,13 @@ import {
   type PrizeTrack,
   regionOf,
   type ActivityDto,
+  type AgentTaskDto,
   type HackathonDto,
   type MemberDto,
   type ProjectDto,
   type Stage,
   type TaskDto,
+  type TaskStatus,
   type TeamDto,
   type WorkspaceDto,
 } from "@hackops/shared";
@@ -54,16 +56,36 @@ export function toHackathonDto(h: HackathonRow): HackathonDto {
   };
 }
 
+export const TASK_INCLUDE = { assignee: true, blockedBy: { select: { id: true } } } satisfies Prisma.TaskInclude;
+
 export const WORKSPACE_INCLUDE = {
   assignments: { include: { member: { select: { id: true, name: true } } } },
-  tasks: { include: { assignee: true }, orderBy: [{ order: "asc" }, { id: "asc" }] },
+  tasks: { include: TASK_INCLUDE, orderBy: [{ order: "asc" }, { id: "asc" }] },
   project: true,
   activity: { include: { member: true }, orderBy: { createdAt: "desc" }, take: 50 },
 } satisfies Prisma.HackathonInclude;
 type WorkspaceRow = Prisma.HackathonGetPayload<{ include: typeof WORKSPACE_INCLUDE }>;
 
-export function toTaskDto(t: Prisma.TaskGetPayload<{ include: { assignee: true } }>): TaskDto {
-  return { id: t.id, title: t.title, status: t.status as TaskDto["status"], assignee: ref(t.assignee), dueAt: iso(t.dueAt), order: t.order };
+export function toTaskDto(t: Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>): TaskDto {
+  return {
+    id: t.id, title: t.title, status: t.status as TaskDto["status"], assignee: ref(t.assignee), dueAt: iso(t.dueAt), order: t.order,
+    blockedBy: t.blockedBy.map((b) => b.id),
+  };
+}
+
+export const AGENT_TASK_INCLUDE = {
+  assignee: { select: { name: true } },
+  hackathon: { select: { id: true, title: true } },
+  blockedBy: { select: { id: true, title: true, status: true }, orderBy: { order: "asc" } },
+} satisfies Prisma.TaskInclude;
+
+/** Hand-picked, like the portfolio: see AgentTaskDto. */
+export function toAgentTaskDto(t: Prisma.TaskGetPayload<{ include: typeof AGENT_TASK_INCLUDE }>): AgentTaskDto {
+  return {
+    id: t.id, title: t.title, status: t.status as TaskStatus, dueAt: iso(t.dueAt), assignee: t.assignee?.name ?? null,
+    hackathon: { id: t.hackathon.id, title: t.hackathon.title },
+    blockedBy: t.blockedBy.map((b) => ({ id: b.id, title: b.title, status: b.status as TaskStatus })),
+  };
 }
 
 export function toActivityDto(a: Prisma.ActivityGetPayload<{ include: { member: true } }>): ActivityDto {

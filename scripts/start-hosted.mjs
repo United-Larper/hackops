@@ -10,6 +10,10 @@ const api = join(root, "apps/api");
 const web = join(root, "apps/web");
 const bin = (dir, name) => join(dir, "node_modules/.bin", name);
 
+// Coding agents are told to sign in at this address (OAuth metadata, the /mcp hint, Settings' connect command).
+// Without it they'd be sent to localhost, so refuse to start rather than half work.
+if (!process.env.SITE_URL?.startsWith("https://")) throw new Error("Set SITE_URL to this service's public https address (render.yaml).");
+
 execFileSync(bin(api, "prisma"), ["migrate", "deploy"], { cwd: api, stdio: "inherit" });
 
 const children = [

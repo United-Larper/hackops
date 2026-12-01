@@ -69,6 +69,8 @@ model Member {
   activity       Activity[]
   secret         MemberSecret?
   sessions       Session[]
+  agentGrants    AgentGrant[]
+  agentCodes     AgentCode[]
 }
 
 // Secrets live apart from Member, so spreading a Member row into a response can never leak them.
@@ -82,13 +84,57 @@ model MemberSecret {
 }
 
 model Session {
-  tokenHash String   @id // sha256 of the token; the token itself is only in the person's cookie
+  tokenHash String      @id // sha256 of the token; the token itself is only in the person's cookie, or their agent
   memberId  String
   expiresAt DateTime
-  createdAt DateTime @default(now())
-  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+  grantId   String? // set for a connected agent's access token; disconnecting the agent deletes it
+  member    Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  grant     AgentGrant? @relation(fields: [grantId], references: [id], onDelete: Cascade)
 
   @@index([memberId])
+  @@index([grantId])
+}
+
+// Connected coding agents (phase 16): OAuth with PKCE, run by the API itself (oauth.controller.ts).
+// An agent registers itself (dynamic client registration); nothing it sends is trusted beyond its name and redirect URIs.
+model AgentClient {
+  id           String       @id // the OAuth client_id
+  name         String
+  redirectUris String[]
+  createdAt    DateTime     @default(now())
+  grants       AgentGrant[]
+  codes        AgentCode[]
+}
+
+// One member's approval of one agent. Owns that agent's sessions (access tokens) and its rotating refresh token.
+model AgentGrant {
+  id                  String      @id @default(cuid())
+  memberId            String
+  clientId            String
+  refreshHash         String      @unique
+  previousRefreshHash String?     @unique // the one just replaced: seeing it again means a copy is in use, so the grant ends
+  refreshExpiresAt    DateTime
+  lastBriefedAt       DateTime?
+  lastUsedAt          DateTime    @default(now())
+  createdAt           DateTime    @default(now())
+  member              Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  client              AgentClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  sessions            Session[]
+
+  @@index([memberId])
+}
+
+// A one-time authorization code: 5 minutes, stored hashed.
+model AgentCode {
+  codeHash      String      @id
+  clientId      String
+  memberId      String
+  redirectUri   String
+  codeChallenge String
+  expiresAt     DateTime
+  client        AgentClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  member        Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
 }
 
 model Assignment {
@@ -112,6 +158,8 @@ model Task {
   order       Int       @default(0)
   hackathon   Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
   assignee    Member?   @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  blockedBy   Task[]    @relation("TaskBlocks") // open once every one of these is done; same hackathon, no cycles
+  blocks      Task[]    @relation("TaskBlocks")
 
   @@index([hackathonId])
 }

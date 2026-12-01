@@ -19,12 +19,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
-  // The two API routes that work without a session, served from this app's address, so the API itself never has
-  // to be reachable from outside the computer running HackOps. Each still needs its owner's fill token.
+  // API routes served from this app's address, so the API itself never has to be reachable from outside the computer
+  // running HackOps. The first two work without a session and need their owner's fill token. The rest connect coding
+  // agents (phase 16): the MCP endpoint, which needs an agent's access token, and the OAuth endpoints that issue one.
   async rewrites() {
     return [
       { source: "/signup-profile", destination: `${API_URL}/signup-profile` },
       { source: "/calendar.ics", destination: `${API_URL}/calendar.ics` },
+      ...["/mcp", "/authorize", "/token", "/register", "/revoke", "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource/:path*"].map(
+        (source) => ({ source, destination: `${API_URL}${source}` }),
+      ),
     ];
   },
 };

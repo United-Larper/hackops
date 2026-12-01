@@ -2,12 +2,13 @@ import { unstable_rethrow } from "next/navigation";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import type { MeDto, MemberDto, TeamDto } from "@hackops/shared";
+import type { AgentGrantDto, MeDto, MemberDto, TeamDto } from "@hackops/shared";
 import { Icon } from "@/components/icon";
 import { EmptyState, PageHeader } from "@/components/shell/page-header";
 import { api, ApiError } from "@/lib/api";
 import { logout } from "@/lib/actions";
 import { initials } from "@/lib/workspace";
+import { Agents } from "./agents";
 import { Bookmarklet } from "./bookmarklet";
 import { TeamForm } from "./team-form";
 
@@ -27,16 +28,17 @@ export default async function SettingsPage() {
   let team: TeamDto | null = null;
   let me: MeDto | null = null;
   let members: MemberDto[] = [];
+  let agents: AgentGrantDto[] = [];
   let error: string | null = null;
   try {
-    [team, members, me] = await Promise.all([
-      api<TeamDto | null>("/team"), api<MemberDto[]>("/members"), api<MeDto>("/auth/me"),
+    [team, members, me, agents] = await Promise.all([
+      api<TeamDto | null>("/team"), api<MemberDto[]>("/members"), api<MeDto>("/auth/me"), api<AgentGrantDto[]>("/me/agents"),
     ]);
   } catch (e) {
     unstable_rethrow(e); // let the sign-in redirect through
     error = e instanceof ApiError ? e.message : "Couldn't load the settings.";
   }
-  // The bookmarklet and the calendar link use this app's address: SITE_URL when hosted, else the one the browser used.
+  // The bookmarklet, the calendar link and the agent command use this app's address: SITE_URL when hosted, else the one the browser used.
   const host = (await headers()).get("host") ?? "";
   const origin = process.env.SITE_URL?.replace(/\/$/, "") ?? (/^[\w.-]+(:\d+)?$/.test(host) ? `http://${host}` : "http://localhost:3200");
   const ready = members.filter((m) => SIGNUP_FIELDS.every(([k]) => m[k])).length;
@@ -131,6 +133,11 @@ export default async function SettingsPage() {
             ) : (
               <EmptyState title="Make your secret first">The calendar link uses the same secret as your bookmarklet. Make the bookmarklet above and the link appears here.</EmptyState>
             )}
+          </section>
+
+          <section aria-labelledby="agents-h" className="flex flex-col gap-3">
+            <h2 id="agents-h" className="font-display text-2xl font-bold">Coding agents</h2>
+            <Agents origin={origin} agents={agents} />
           </section>
         </div>
       )}
