@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "./lib/session-cookie";
 
-/** Open without signing in: sign-in, the portfolio (CV links), the bookmarklet script and what it and calendar apps fetch. */
-const PUBLIC = /^\/(login|portfolio|fill\.js|signup-profile|calendar\.ics)(\/|$)/;
+/**
+ * Open without signing in: sign-in, the portfolio (CV links), the bookmarklet script and what it and calendar apps
+ * fetch, and what coding agents call (they send a bearer token or nothing, never this app's cookie; the API checks).
+ */
+const PUBLIC = /^\/(login|portfolio|fill\.js|signup-profile|calendar\.ics|mcp|authorize|token|register|revoke|\.well-known)(\/|$)/;
 const HTTPS = (process.env.SITE_URL ?? "").startsWith("https:");
 
 /**

@@ -44,7 +44,7 @@ async function write(fn: () => Promise<unknown>, failed: string): Promise<MoveRe
 /** A date input's YYYY-MM-DD as the end of that day in Malaysia time, or null when cleared. */
 const dueAt = (day: string | null | undefined) => (day ? `${day}T23:59:00+08:00` : null);
 
-export type TaskFields = { title?: string; status?: "todo" | "doing" | "done"; assigneeId?: string | null; due?: string | null };
+export type TaskFields = { title?: string; status?: "todo" | "doing" | "done"; assigneeId?: string | null; due?: string | null; blockedByIds?: string[] };
 const taskBody = ({ due, ...rest }: TaskFields) => JSON.stringify({ ...rest, ...(due !== undefined && { dueAt: dueAt(due) }) });
 
 export async function addTask(id: string, fields: TaskFields) {
@@ -242,4 +242,24 @@ export async function setTwoStep(_: MoveResult, fd: FormData): Promise<MoveResul
     () => api(secret ? "/auth/two-step" : "/auth/two-step/off", { method: "POST", body: JSON.stringify({ password: fd.get("password"), code: fd.get("code"), secret }) }),
     "Two-step sign-in didn't change.",
   );
+}
+
+/**
+ * The member's answer on /connect. The API checks the agent and its return address again, then answers with where to
+ * send the browser: back to the agent, with a one-time code or with `access_denied`.
+ */
+export async function answerAgent(request: { clientId: string; redirectUri: string; codeChallenge: string; state?: string }, approve: boolean): Promise<MoveResult> {
+  let to: string;
+  try {
+    to = (await api<{ redirect: string }>("/oauth/consent", { method: "POST", body: JSON.stringify({ ...request, approve }) })).redirect;
+  } catch (e) {
+    unstable_rethrow(e); // let the sign-in redirect through
+    return { error: e instanceof ApiError ? e.message : "Couldn't reach HackOps. Try connecting again from the agent." };
+  }
+  redirect(to);
+}
+
+/** Disconnect one of your coding agents; every token it holds stops working. */
+export async function disconnectAgent(grantId: string) {
+  return write(() => api(`/me/agents/${encodeURIComponent(grantId)}`, { method: "DELETE" }), "The agent wasn't disconnected.");
 }
