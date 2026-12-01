@@ -114,6 +114,8 @@ export const TaskInput = z.object({
   status: z.enum(TASK_STATUSES).default("todo"),
   assigneeId: z.string().nullish(),
   dueAt: date,
+  /** Tasks on the same hackathon that must be done first. On PATCH, the full new list. */
+  blockedByIds: z.array(z.string().min(1).max(100)).max(50).default([]),
 });
 export type TaskInput = z.infer<typeof TaskInput>;
 export const TaskPatch = patchOf(TaskInput);
@@ -125,6 +127,31 @@ export const TeamAssignmentsInput = z
   .max(20)
   .refine((a) => new Set(a.map((x) => x.memberId)).size === a.length, "A member can only be added once");
 export type TeamAssignmentsInput = z.infer<typeof TeamAssignmentsInput>;
+
+/**
+ * GET /me/next-tasks and /me/briefing. `repo`: the agent's git remote (https or git@host:owner/name), matched to the
+ * repo link of a hackathon's project.
+ */
+export const AgentQuery = z.object({ repo: z.string().trim().max(500).optional() });
+
+/** `github.com/owner/name` from an https or SSH git remote, lowercased, or null if it isn't one. */
+export function repoKey(remote: string): string | null {
+  const m = /^(?:https?:\/\/|ssh:\/\/)?(?:[^@/]+@)?([\w.-]+\.[a-z]{2,})(?::\d+)?[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/i.exec(remote.trim());
+  return m ? `${m[1]}/${m[2]}/${m[3]}`.toLowerCase() : null;
+}
+export type AgentQuery = z.infer<typeof AgentQuery>;
+
+/**
+ * POST /oauth/consent: the member approves an agent from the web app. The API checks every field again against the
+ * registered client, so a hand-made /connect link can't send a code anywhere the agent didn't register.
+ */
+export const ConsentInput = z.object({
+  clientId: z.string().min(1).max(200),
+  redirectUri: z.url().max(2000),
+  codeChallenge: z.string().regex(/^[\w-]{43,128}$/, "Not a PKCE challenge"),
+  state: z.string().max(1000).optional(),
+});
+export type ConsentInput = z.infer<typeof ConsentInput>;
 
 /** The note's author is whoever is signed in. */
 export const NoteInput = z.object({ text: text(4000) });
