@@ -21,6 +21,7 @@ HackOps is the team's hackathon manager. It finds hackathons, runs each one as a
 | [phases/12-security-and-login.md](phases/12-security-and-login.md) | Per-member sign-in, the API locked to signed-in members, per-member bookmarklet tokens, safer outbound fetches, a script CSP and a hosting guide, CI |
 | [phases/13-render-and-neon.md](phases/13-render-and-neon.md) | Postgres on Neon instead of SQLite, one free Render service running both apps |
 | [phases/15-schema-cleanup.md](phases/15-schema-cleanup.md) | Bloat audit: owner from the assignment, categories as a constant, lists as Postgres arrays, a result check |
+| [phases/16-agent-mcp.md](phases/16-agent-mcp.md) | HackOps for coding agents: sign-in from the agent (OAuth), task dependencies, atomic claim, briefing, hosted MCP endpoint, prompts |
 
 ## How to use the phases
 
@@ -143,3 +144,12 @@ Concretely:
 - [x] 15.3 API (with tests)
 - [x] 15.4 Web
 - [x] 15.5 Docs and prod
+
+### 16 HackOps for coding agents
+- [ ] 16.1 Schema (dependencies, agent clients, grants, codes)
+- [ ] 16.2 Shared
+- [ ] 16.3 API: dependencies, claim, next tasks, briefing (with tests)
+- [ ] 16.4 API: OAuth (with tests)
+- [ ] 16.5 MCP server mounted in the API, new tools and prompts
+- [ ] 16.6 Web: connect page, connected agents, blocked tasks
+- [ ] 16.7 Docs and hosting
