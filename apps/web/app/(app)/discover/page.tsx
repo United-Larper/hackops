@@ -4,6 +4,7 @@ import Link from "next/link";
 import { briefLine, type CategoryDto, type HackathonDto, type WinnersBrief } from "@hackops/shared";
 import { FilterSelect } from "@/components/filter-select";
 import { Icon } from "@/components/icon";
+import { SearchInput } from "@/components/search-input";
 import { EmptyState, PageHeader } from "@/components/shell/page-header";
 import { api, ApiError } from "@/lib/api";
 import { money } from "@/lib/format";
@@ -13,7 +14,7 @@ import { DecideMenu, RefreshButton } from "./controls";
 
 export const metadata: Metadata = { title: "Discover" };
 
-type Search = { region?: string; category?: string; within?: string; all?: string };
+type Search = { q?: string; region?: string; category?: string; within?: string; all?: string };
 
 const REGIONS = [
   { value: "", label: "Everywhere" },
@@ -33,6 +34,7 @@ const qs = (s: Search, change: Partial<Search> = {}) => {
 export default async function DiscoverPage({ searchParams }: { searchParams: Promise<Search> }) {
   const s = await searchParams;
   const query = new URLSearchParams({ stage: "discovered", open: "1", sort: "deadline" });
+  if (s.q) query.set("q", s.q);
   if (s.region) query.set("region", s.region);
   if (s.category) query.set("category", s.category);
   if (s.within) query.set("closesWithin", s.within);
@@ -52,7 +54,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
     error = e instanceof ApiError ? e.message : "Couldn't load hackathons.";
   }
   const shown = s.all ? rows : rows.slice(0, PAGE);
-  const filtered = Boolean(s.region || s.category || s.within);
+  const filtered = Boolean(s.q || s.region || s.category || s.within);
   const queryString = qs(s).slice(1);
   const now = new Date();
 
@@ -61,6 +63,15 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Discover" action={<RefreshButton />} />
 
       <div role="search" className="flex flex-wrap items-center gap-2" aria-label="Filter hackathons">
+        <SearchInput
+          basePath="/discover"
+          query={queryString}
+          value={s.q ?? ""}
+          placeholder="Search title, organizer, place…"
+          ariaLabel="Search hackathons"
+          resetKeys={["all"]}
+          className="w-full sm:w-64"
+        />
         <fieldset className="flex flex-wrap gap-1.5">
           <legend className="sr-only">Where</legend>
           {REGIONS.map((r) => {
@@ -112,8 +123,8 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
         <EmptyState title="Can't reach the API">{error}</EmptyState>
       ) : rows.length === 0 ? (
         filtered ? (
-          <EmptyState title="Nothing matches these filters">
-            Try another region or category, or <Link href="/discover" className="underline">clear the filters</Link>.
+          <EmptyState title={s.q ? "Nothing matches your search" : "Nothing matches these filters"}>
+            Try another search or filter, or <Link href="/discover" className="underline">clear them</Link>.
           </EmptyState>
         ) : (
           <EmptyState title="No hackathons found yet">

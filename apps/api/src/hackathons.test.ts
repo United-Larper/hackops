@@ -57,6 +57,18 @@ describe("hackathons", () => {
     expect(ai).toHaveLength(1);
   });
 
+  it("searches title, organizer, city and country case-insensitively", async () => {
+    await create();
+    await create({ title: "ETHGlobal Singapore", url: "https://example.com/sg", organizer: "ETHGlobal", mode: "in_person", city: "Singapore", country: "Singapore" });
+
+    for (const q of ["kuala", "malaysia", "ethglobal", "singapore"]) {
+      const res = (await http().get(`/hackathons?q=${encodeURIComponent(q)}`).expect(200)).body;
+      expect(res).toHaveLength(1);
+    }
+    const overseas = (await http().get("/hackathons?region=overseas&q=ethglobal").expect(200)).body;
+    expect(overseas.map((h: { title: string }) => h.title)).toEqual(["ETHGlobal Singapore"]);
+  });
+
   it("rejects bad input with the failing fields", async () => {
     const h = await create();
     const res = await http().patch(`/hackathons/${h.id}`).send({ url: "javascript:alert(1)", mode: "teleport" }).expect(400);

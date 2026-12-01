@@ -61,7 +61,19 @@ export class HackathonsController {
     const where: Prisma.HackathonWhereInput = {
       ...(q.stage && { stage: q.stage }),
       ...(q.category && { categories: { has: q.category } }),
-      ...(q.q && { title: { contains: q.q, mode: "insensitive" } }), // as on SQLite: Postgres compares case by default
+      // Put q's OR inside AND so regionWhere("overseas")'s top-level OR cannot overwrite it.
+      ...(q.q && {
+        AND: [
+          {
+            OR: [
+              { title: { contains: q.q, mode: "insensitive" } },
+              { organizer: { contains: q.q, mode: "insensitive" } },
+              { city: { contains: q.q, mode: "insensitive" } },
+              { country: { contains: q.q, mode: "insensitive" } },
+            ],
+          },
+        ],
+      }),
       ...regionWhere(q.region),
     };
     const rows = await this.db.hackathon.findMany({ where, include: HACKATHON_INCLUDE, orderBy: { createdAt: "desc" } });
