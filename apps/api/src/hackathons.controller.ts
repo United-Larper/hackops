@@ -1,8 +1,10 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, ServiceUnavailableException } from "@nestjs/common";
 import {
   BOARD_STAGES,
   BoardQuery,
   type BoardDto,
+  CATEGORIES,
+  HackathonInput,
   HackathonPatch,
   HackathonQuery,
   NoteInput,
@@ -14,6 +16,8 @@ import {
   TaskInput,
   TaskPatch,
   TeamAssignmentsInput,
+  categorise,
+  findPossibleDuplicates,
   nextDeadline,
   progressOf,
   type Region,
@@ -175,6 +179,33 @@ export class HackathonsController {
   async get(@Param("id") id: string) {
     const row = await this.db.hackathon.findUniqueOrThrow({ where: { id }, include: WORKSPACE_INCLUDE });
     return toWorkspaceDto(row);
+  }
+
+  @Post()
+  async create(@Body(new ZodPipe(HackathonInput)) body: HackathonInput) {
+    const sourceId = body.sourceId || null;
+    const known = await this.db.hackathon.findMany({
+      select: { id: true, title: true, url: true, source: true, sourceId: true, startsAt: true },
+    });
+    const exact = findPossibleDuplicates(known, { ...body, sourceId }).find((m) => m.confidence === "exact");
+    if (exact) {
+      throw new ConflictException({
+        statusCode: 409,
+        message: `Already tracked as "${exact.existing.title}"`,
+        id: exact.existing.id,
+        reasons: exact.reasons,
+      });
+    }
+    const categories = body.categories.length
+      ? body.categories
+      : categorise([body.title, body.organizer ?? "", body.eligibility ?? ""].join(" "), CATEGORIES);
+
+    const created = await this.db.$transaction(async (tx) => {
+      const h = await tx.hackathon.create({ data: { ...body, sourceId, categories } });
+      await logActivity(tx, h.id, "Added hackathon");
+      return h;
+    });
+    return this.get(created.id);
   }
 
   @Patch(":id")
