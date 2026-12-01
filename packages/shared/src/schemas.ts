@@ -38,7 +38,7 @@ export type PrizeTrack = z.infer<typeof PrizeTrackSchema>;
 export const HackathonInput = z.object({
   title: text(200),
   url,
-  source: z.enum(SOURCES),
+  source: z.enum(SOURCES).default("my-list"),
   sourceId: optionalText(200),
   organizer: optionalText(200),
   mode: z.enum(MODES),
