@@ -61,6 +61,6 @@ Limits of the free plan: the service sleeps after 15 minutes without visits (the
 |---|---|
 | `apps/web` | Next.js 16 app: every screen |
 | `apps/api` | NestJS 11 API with Prisma 7 on Postgres (Neon) |
-| `apps/mcp` | MCP server (stdio & Streamable HTTP) for Claude / Gemini chatbot integration ([docs/mcp-and-skills.md](docs/mcp-and-skills.md)) |
+| `apps/mcp` | MCP tools and prompts for coding agents, served by the API at `/mcp` (stdio for local development) ([docs/mcp-and-skills.md](docs/mcp-and-skills.md)) |
 | `packages/shared` | `@hackops/shared`: schemas, enums and pure functions used by both |
 | `docs/` | spec, phases (design + implementation), progress |

@@ -5,7 +5,7 @@ HackOps is the team's hackathon manager. It finds hackathons, runs each one as a
 | File | What it is |
 |---|---|
 | [spec.md](spec.md) | **What** is being built and why: every decision from the planning session |
-| [mcp-and-skills.md](mcp-and-skills.md) | Connect Claude Desktop, Claude.ai, Claude Code, Gemini CLI, or Antigravity via MCP & Skill |
+| [mcp-and-skills.md](mcp-and-skills.md) | Connect Claude Code or another coding agent to HackOps: sign-in, prompts, tools |
 | [phases/00-scaffold.md](phases/00-scaffold.md) | pnpm workspace, `@hackops/shared`, NestJS API with health check and Prisma, Next.js web, GitHub repo |
 | [phases/01-design-system-and-shell.md](phases/01-design-system-and-shell.md) | Visual direction from reference sites, tokens, type, outside SVG icons and logo, app shell and navigation |
 | [phases/02-core-data-and-api.md](phases/02-core-data-and-api.md) | Prisma schema, seed data, REST endpoints, stage changes, activity log |
@@ -146,10 +146,10 @@ Concretely:
 - [x] 15.5 Docs and prod
 
 ### 16 HackOps for coding agents
-- [ ] 16.1 Schema (dependencies, agent clients, grants, codes)
-- [ ] 16.2 Shared
-- [ ] 16.3 API: dependencies, claim, next tasks, briefing (with tests)
-- [ ] 16.4 API: OAuth (with tests)
-- [ ] 16.5 MCP server mounted in the API, new tools and prompts
-- [ ] 16.6 Web: connect page, connected agents, blocked tasks
-- [ ] 16.7 Docs and hosting
+- [x] 16.1 Schema (dependencies, agent clients, grants, codes)
+- [x] 16.2 Shared
+- [x] 16.3 API: dependencies, claim, next tasks, briefing (with tests)
+- [x] 16.4 API: OAuth (with tests)
+- [x] 16.5 MCP server mounted in the API, new tools and prompts
+- [x] 16.6 Web: connect page, connected agents, blocked tasks
+- [ ] 16.7 Docs and hosting (docs done; the check on Render with two teammates is still to do)
