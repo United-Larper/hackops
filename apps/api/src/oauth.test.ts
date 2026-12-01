@@ -61,6 +61,17 @@ describe("connecting a coding agent", () => {
     expect(server).toMatchObject({ token_endpoint: "http://localhost:3200/token", code_challenge_methods_supported: ["S256"] });
   });
 
+  it("a member who says no sends the agent access_denied, with no code", async () => {
+    const reg = (await raw().post("/register").send({ client_name: "Claude Code", redirect_uris: [REDIRECT], token_endpoint_auth_method: "none" }).expect(201)).body;
+    const { redirect } = (await http()
+      .post("/oauth/consent")
+      .send({ clientId: reg.client_id, redirectUri: REDIRECT, codeChallenge: pkce().challenge, state: "s1", approve: false })
+      .expect(201)).body;
+    const back = new URL(redirect);
+    expect(Object.fromEntries(back.searchParams)).toEqual({ state: "s1", error: "access_denied" });
+    expect(await db.agentCode.count()).toBe(0);
+  });
+
   it("refuses a redirect that isn't https or this computer", async () => {
     await raw().post("/register").send({ client_name: "x", redirect_uris: ["http://evil.example/cb"], token_endpoint_auth_method: "none" }).expect(400);
   });

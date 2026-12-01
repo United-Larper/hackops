@@ -199,7 +199,7 @@ export class OAuthController {
   }
 
   /**
-   * The member said yes. Checks the redirect again against what the agent registered (the /connect link could be
+   * The member said yes (or no: the agent gets `access_denied`). Checks the redirect again against what the agent registered (the /connect link could be
    * hand-made), then makes a one-time code and answers with where to send the browser.
    */
   @Post("consent")
@@ -207,6 +207,12 @@ export class OAuthController {
     const c = await this.db.agentClient.findUnique({ where: { id: body.clientId } });
     if (!c || !c.redirectUris.some((r) => redirectUriMatches(body.redirectUri, r))) {
       throw new NotFoundException("This agent isn't registered for that address; start connecting again from the agent");
+    }
+    const to = new URL(body.redirectUri);
+    if (body.state) to.searchParams.set("state", body.state);
+    if (!body.approve) {
+      to.searchParams.set("error", "access_denied");
+      return { redirect: to.href };
     }
     await this.db.agentCode.deleteMany({ where: { expiresAt: { lte: new Date() } } });
     const code = newToken();
@@ -216,9 +222,7 @@ export class OAuthController {
         redirectUri: body.redirectUri, codeChallenge: body.codeChallenge, expiresAt: new Date(Date.now() + CODE_MS),
       },
     });
-    const to = new URL(body.redirectUri);
     to.searchParams.set("code", code);
-    if (body.state) to.searchParams.set("state", body.state);
     return { redirect: to.href };
   }
 }
