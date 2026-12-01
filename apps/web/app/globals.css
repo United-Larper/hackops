@@ -96,6 +96,9 @@
 
   --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, sans-serif;
+
+  --radius-chip: 3px;
+  --radius-panel: 10px;
 }
 
 /* Browser surfaces carry the design too. */
@@ -142,6 +145,33 @@ a {
   height: var(--icon-size, 18px);
   background: currentColor;
   mask: var(--icon) center / contain no-repeat;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-rail text-gold hover:bg-rail-2;
+  }
+  .btn-secondary {
+    @apply border border-line-strong bg-panel text-text hover:bg-text hover:text-ground;
+  }
+  .btn-subtle {
+    @apply border border-line bg-panel text-text hover:border-line-strong;
+  }
+  .btn-ghost {
+    @apply px-3 text-muted hover:bg-panel-2 hover:text-text;
+  }
+  .field {
+    @apply min-h-10 w-full rounded-md border border-line bg-panel px-3 text-[15px] font-normal text-text;
+  }
+  textarea.field {
+    @apply py-2;
+  }
+  .field-label {
+    @apply flex flex-col gap-1.5 text-sm font-medium;
+  }
 }
 
 /* Menus (board Move, stage control): a native popover anchored under its button; it flips above when there's no room.

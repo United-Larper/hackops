@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import type { MeDto, MemberDto, TeamDto } from "@hackops/shared";
+import { Icon } from "@/components/icon";
 import { EmptyState, PageHeader } from "@/components/shell/page-header";
 import { api, ApiError } from "@/lib/api";
 import { logout } from "@/lib/actions";
@@ -46,22 +47,27 @@ export default async function SettingsPage() {
       {error ? (
         <EmptyState title="Settings unavailable">{error}</EmptyState>
       ) : (
-        <div className="flex max-w-3xl flex-col gap-10">
+        <div className="flex max-w-3xl flex-col gap-7">
           {me && (
-            <section aria-label="Your account" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] border border-line bg-panel px-5 py-4">
+            <section aria-label="Your account" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] border border-line bg-panel px-5 py-4 md:hidden">
               <p className="min-w-0 flex-1 text-[15px]">
                 Signed in as <span className="font-semibold">{me.name}</span>
               </p>
-              <Link href={`/team/${me.id}`} className="min-h-10 content-center rounded-md border border-line px-3.5 text-sm font-semibold hover:border-line-strong">
-                Your details and password
+              <Link href={`/team/${me.id}`} className="btn btn-subtle px-3.5">
+                Your details
               </Link>
               <form action={logout}>
-                <button className="min-h-10 rounded-md border border-line px-3.5 text-sm font-semibold hover:border-line-strong">Sign out</button>
+                <button className="btn btn-subtle px-3.5">Sign out</button>
               </form>
             </section>
           )}
           <section aria-labelledby="team-h" className="flex flex-col gap-3">
-            <h2 id="team-h" className="font-display text-2xl font-bold">Team profile</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="team-h" className="font-display text-2xl font-bold">Team profile</h2>
+              <Link href="/portfolio" className="inline-flex items-center gap-1 text-sm font-semibold underline underline-offset-4 hover:no-underline md:hidden">
+                Public portfolio <Icon name="arrow-right" size={13} className="-rotate-45" />
+              </Link>
+            </div>
             <TeamForm team={team} />
           </section>
 
@@ -92,7 +98,7 @@ export default async function SettingsPage() {
                         <span className="min-w-0 flex-1">
                           <span className="block font-semibold group-hover:underline">{m.name}</span>
                           <span className="block text-[13px] text-muted">
-                            {missing.length === 0 ? "Everything a sign-up form asks for is filled in." : `Missing ${missing.join(", ")}`}
+                            {missing.length === 0 ? "Ready" : `Missing ${missing.join(", ")}`}
                           </span>
                         </span>
                         <span className="shrink-0 text-[13px] font-semibold text-muted group-hover:text-text">Edit</span>
@@ -118,7 +124,7 @@ export default async function SettingsPage() {
             {me?.fillToken ? (
               <div className="flex flex-col gap-2 rounded-[10px] border border-line bg-panel px-5 py-5">
                 <p className="max-w-[62ch] text-[15px] leading-relaxed text-muted">
-                  Every deadline and open task, with reminders. Subscribe from Outlook or Apple Calendar on this computer, or open it and import the file into Google Calendar. It uses the same secret as your bookmarklet, so a new secret retires this link too.
+                  Subscribe from Apple or Outlook Calendar, or import into Google Calendar. Uses your bookmarklet secret.
                 </p>
                 <code className="block overflow-x-auto rounded-md border border-line bg-panel-2 px-3 py-2 text-[13px] whitespace-nowrap">{`${origin}/calendar.ics?token=${me.fillToken}`}</code>
               </div>

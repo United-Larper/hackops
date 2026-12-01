@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { briefLine, type CategoryDto, type HackathonDto, type WinnersBrief } from "@hackops/shared";
+import { FilterSelect } from "@/components/filter-select";
 import { Icon } from "@/components/icon";
 import { EmptyState, PageHeader } from "@/components/shell/page-header";
 import { api, ApiError } from "@/lib/api";
@@ -23,7 +24,7 @@ const REGIONS = [
 const SOURCE: Record<string, string> = { devpost: "Devpost", mlh: "MLH", "my-list": "Malaysian list", demo: "Demo data" };
 const PAGE = 40;
 
-const qs = (s: Search, change: Partial<Search>) => {
+const qs = (s: Search, change: Partial<Search> = {}) => {
   const p = new URLSearchParams(Object.entries({ ...s, ...change }).filter(([, v]) => v) as [string, string][]);
   const out = p.toString();
   return out ? `?${out}` : "";
@@ -52,13 +53,14 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   }
   const shown = s.all ? rows : rows.slice(0, PAGE);
   const filtered = Boolean(s.region || s.category || s.within);
+  const queryString = qs(s).slice(1);
   const now = new Date();
 
   return (
     <>
       <PageHeader title="Discover" action={<RefreshButton />} />
 
-      <form method="get" className="flex flex-wrap items-end gap-x-4 gap-y-3" aria-label="Filter hackathons">
+      <div role="search" className="flex flex-wrap items-center gap-2" aria-label="Filter hackathons">
         <fieldset className="flex flex-wrap gap-1.5">
           <legend className="sr-only">Where</legend>
           {REGIONS.map((r) => {
@@ -68,7 +70,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
                 key={r.value}
                 href={`/discover${qs(s, { region: r.value, all: "" })}`}
                 aria-current={on ? "true" : undefined}
-                className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                className={`inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors ${
                   on ? "border-line-strong bg-text text-ground" : "border-line bg-panel hover:border-line-strong"
                 }`}
               >
@@ -77,33 +79,34 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             );
           })}
         </fieldset>
-        <input type="hidden" name="region" value={s.region ?? ""} />
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-          Category
-          <select name="category" defaultValue={s.category ?? ""} className="min-h-9 rounded-md border border-line bg-panel px-2.5 text-sm text-text">
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-          Next deadline
-          <select name="within" defaultValue={s.within ?? ""} className="min-h-9 rounded-md border border-line bg-panel px-2.5 text-sm text-text">
-            <option value="">Any time</option>
-            <option value="7">Within 7 days</option>
-            <option value="30">Within 30 days</option>
-          </select>
-        </label>
-        <button className="min-h-9 rounded-md border border-line bg-panel px-3.5 text-sm font-semibold hover:bg-panel-2">Apply</button>
+        <FilterSelect
+          basePath="/discover"
+          query={queryString}
+          name="category"
+          value={s.category ?? ""}
+          ariaLabel="Category"
+          resetKeys={["all"]}
+          options={[{ value: "", label: "All categories" }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]}
+        />
+        <FilterSelect
+          basePath="/discover"
+          query={queryString}
+          name="within"
+          value={s.within ?? ""}
+          ariaLabel="Next deadline"
+          resetKeys={["all"]}
+          options={[
+            { value: "", label: "Any deadline" },
+            { value: "7", label: "Within 7 days" },
+            { value: "30", label: "Within 30 days" },
+          ]}
+        />
         {filtered && (
-          <Link href="/discover" className="min-h-9 py-2 text-sm text-muted underline hover:text-text">
+          <Link href="/discover" className="inline-flex h-9 items-center px-1.5 text-sm text-muted underline hover:text-text">
             Clear filters
           </Link>
         )}
-      </form>
+      </div>
 
       {error ? (
         <EmptyState title="Can't reach the API">{error}</EmptyState>
@@ -144,34 +147,35 @@ function Row({ h, now, briefs }: { h: HackathonDto; now: Date; briefs: Record<st
   const urgent = next ? isUrgent(next, now) : false;
   const left = next ? timeLeft(next, now) : null;
   const place = h.mode === "online" ? "Online" : [h.city, h.country].filter(Boolean).join(", ") || "Place not listed";
+  const where = [h.organizer, place].filter(Boolean).join(" · ");
 
   return (
-    <li className="grid grid-cols-[52px_minmax(0,1fr)] gap-x-4 gap-y-3 px-4 py-4 sm:px-5 lg:grid-cols-[56px_minmax(0,1fr)_150px_170px_auto] lg:items-center">
+    <li className="grid grid-cols-[48px_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-4 py-3.5 sm:px-5 lg:grid-cols-[52px_minmax(0,1fr)_150px_170px_auto] lg:items-center">
       <div
-        className={`row-span-2 grid size-[52px] place-items-center content-center rounded-md bg-panel-2 font-display leading-none lg:row-span-1 lg:size-14 ${
+        className={`row-span-2 flex size-12 flex-col items-center justify-center gap-0.5 rounded-md bg-panel-2 font-display leading-none lg:row-span-1 lg:size-[52px] ${
           left === null ? "text-muted" : urgent ? "text-live-text" : "text-text"
         }`}
         aria-label={left === null ? "No deadline listed" : `${left.n} ${left.unit.toLowerCase()} left`}
       >
-        <span className="text-[24px] font-extrabold tabular-nums">{left?.n ?? "–"}</span>
-        <span className="-mt-1.5 text-xs font-bold tracking-[0.08em]">{left?.unit ?? "DAYS"}</span>
+        <span className="text-[22px] font-extrabold tabular-nums">{left?.n ?? "–"}</span>
+        <span className="text-[10px] font-bold tracking-[0.08em]">{left?.unit ?? "DAYS"}</span>
       </div>
 
       <div className="min-w-0">
-        <a href={h.url} target="_blank" rel="noopener noreferrer" className="group inline-flex max-w-full items-baseline gap-1.5 text-[15px] font-semibold hover:underline">
-          <span className="truncate">{h.title}</span>
-          <Icon name="arrow-right" size={13} className="-rotate-45 self-center text-muted group-hover:text-text" label="Opens the event page" />
-        </a>
-        <p className="mt-0.5 truncate text-[13px] text-muted">
-          {[h.organizer, place, SOURCE[h.source] ?? h.source].filter(Boolean).join(" · ")}
-        </p>
-        {summaryOf(h.eligibility) && <p className="mt-1 line-clamp-2 text-[13px] leading-snug">{summaryOf(h.eligibility)}</p>}
-        <WinsLine h={h} briefs={briefs} />
-        <Link href={`/h/${h.id}`} className="mt-1 inline-flex min-h-6 items-center text-[13px] font-medium underline">
-          Details
+        <Link href={`/h/${h.id}`} className="inline-block max-w-full truncate text-[15px] font-semibold hover:underline">
+          {h.title}
         </Link>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted">
+          {where && <span>{where} ·</span>}
+          <a href={h.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-text hover:underline">
+            {SOURCE[h.source] ?? h.source}
+            <Icon name="arrow-right" size={12} className="-rotate-45" label="Opens the event page" />
+          </a>
+        </p>
+        {summaryOf(h.eligibility) && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted">{summaryOf(h.eligibility)}</p>}
+        <WinsLine h={h} briefs={briefs} />
         {h.categories.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Categories">
+          <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Categories">
             {h.categories.map((c) => (
               <li key={c.slug} className="rounded-[3px] bg-panel-2 px-2 py-0.5 text-xs font-medium">
                 {c.name}
@@ -241,5 +245,5 @@ function WinsLine({ h, briefs }: { h: HackathonDto; briefs: Record<string, Winne
       </Link>
     );
   }
-  return <p className="mt-1 text-[13px] text-muted">No past data</p>;
+  return null;
 }

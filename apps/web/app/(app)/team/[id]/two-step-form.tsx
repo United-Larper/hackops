@@ -1,11 +1,8 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Icon } from "@/components/icon";
+import { StatusMessage } from "@/components/status-message";
 import { setTwoStep, startTwoStep } from "@/lib/actions";
-
-const field = "min-h-10 rounded-md border border-line bg-panel px-3 text-[15px] font-normal text-text";
-const button = "min-h-10 rounded-md border border-line-strong bg-panel px-4 text-sm font-semibold transition-colors hover:bg-text hover:text-ground disabled:opacity-50";
 
 /**
  * Shown only on your own page. On: signing in also asks for a 6-digit code from an authenticator app.
@@ -27,10 +24,10 @@ export function TwoStepForm({ on }: { on: boolean }) {
 
       {!on && !setup.secret && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" disabled={starting} onClick={() => start(async () => setSetup(await startTwoStep()))} className={button}>
+          <button type="button" disabled={starting} onClick={() => start(async () => setSetup(await startTwoStep()))} className="btn btn-secondary">
             {starting ? "Making a key" : "Set up"}
           </button>
-          {setup.error && <p role="status" className="flex items-center gap-1.5 text-sm font-medium"><Icon name="warning-circle" size={16} />{setup.error}</p>}
+          <StatusMessage text={setup.error} error={Boolean(setup.error)} collapseWhenEmpty className="font-medium" />
         </div>
       )}
 
@@ -49,19 +46,17 @@ export function TwoStepForm({ on }: { on: boolean }) {
             </>
           )}
           <input type="email" name="username" autoComplete="username" hidden readOnly />
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="field-label">
             Your password
-            <input name="password" type="password" required autoComplete="current-password" maxLength={200} className={field} />
+            <input name="password" type="password" required autoComplete="current-password" maxLength={200} className="field" />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="field-label">
             Code from the app
-            <input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} className={`${field} tracking-[0.2em] tabular-nums`} />
+            <input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} className="field tracking-[0.2em] tabular-nums" />
           </label>
           <div className="flex flex-wrap items-center gap-3">
-            <button disabled={pending} className={button}>{pending ? "Saving" : on ? "Turn off" : "Turn on"}</button>
-            <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-sm font-medium">
-              {state.error && <><Icon name="warning-circle" size={16} />{state.error}</>}
-            </p>
+            <button disabled={pending} className="btn btn-secondary">{pending ? "Saving" : on ? "Turn off" : "Turn on"}</button>
+            <StatusMessage text={state.error} error={Boolean(state.error)} collapseWhenEmpty className="font-medium" />
           </div>
           {!on && <p className="text-[13px] text-muted">Turning it on signs you out everywhere else. Lost your phone? A teammate&apos;s set-password turns it off.</p>}
         </form>

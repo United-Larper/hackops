@@ -21,7 +21,7 @@ OWN-WORLD: Matchday. Touchline-white ground, white project panels with hairlines
 
 STORY: The recruiter sees the member's name, what they built, the role they held on each team and how it went, and opens repo, demo or video in one click. Then they can widen to the whole team or a teammate.
 
-FIRST VIEWPORT: Ink top bar: wordmark, team name, member switcher (active member gold). Below, the member's name at 64px condensed with roles and entry count, sample note at right, category chips. Then project panels: result square, event and date meta; project name 52px condensed; one-line description; tech chips; links. A 380px ink team sheet sits at the right of each panel; on phones it drops below the project.
+FIRST VIEWPORT: Ink top bar: wordmark, team name, back link when signed in, member switcher (active member gold). Below, the member's name at 64px condensed with roles and entry count, sample note at right, category chips. Then project panels: result square, event and date meta; project name 36px condensed; one-line description; tech chips; links. A 380px ink team sheet sits at the right of each panel; on phones it drops below the project.
 
 FORM: Team sheet (matchday lineup graphic), position 4 of the ordered list. seed:4ea6347fd0f5a929
 

@@ -24,7 +24,7 @@ export default async function ProjectsPage() {
       <PageHeader
         title="Projects"
         action={
-          <Link href="/projects/new" className="inline-flex min-h-10 items-center gap-2 rounded-md bg-rail px-4 text-sm font-semibold text-gold transition-colors hover:bg-rail-2">
+          <Link href="/projects/new" className="btn btn-primary">
             <Icon name="plus" size={16} /> Add project
           </Link>
         }

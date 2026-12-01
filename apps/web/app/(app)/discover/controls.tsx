@@ -12,10 +12,7 @@ export function RefreshButton() {
       <p role="status" aria-live="polite" className={`text-sm ${state?.failed ? "text-live-text" : "text-muted"}`}>
         {pending ? "Checking Devpost, MLH and the Malaysian list…" : state?.message}
       </p>
-      <button
-        disabled={pending}
-        className="inline-flex items-center gap-2 rounded-md bg-rail px-4 py-2.5 text-sm font-semibold text-gold transition-colors hover:bg-rail-2 disabled:opacity-60"
-      >
+      <button disabled={pending} className="btn btn-primary disabled:opacity-60">
         <Icon name="arrow-clockwise" size={16} className={pending ? "animate-spin" : ""} />
         {pending ? "Refreshing" : "Refresh now"}
       </button>

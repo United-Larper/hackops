@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { ROLES, skillGaps, type AssignmentDto, type CategoryDto, type MemberDto, type Role } from "@hackops/shared";
 import { Accountable } from "@/components/accountable";
 import { Icon } from "@/components/icon";
+import { StatusMessage } from "@/components/status-message";
 import { saveTeam } from "@/lib/actions";
 import { ROLE_LABEL as ROLE } from "@/lib/format";
 
@@ -68,10 +69,10 @@ export function TeamForm({
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={edit} className="min-h-10 rounded-md border border-line-strong bg-panel px-4 text-sm font-semibold transition-colors hover:bg-text hover:text-ground">
+            <button type="button" onClick={edit} className="btn btn-secondary">
               Edit team
             </button>
-            <p role="status" aria-live="polite" className="text-sm text-muted">{status?.text}</p>
+            <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
           </div>
           <p className="text-[13px] text-muted">
             Whoever saves the team is accountable and becomes the hackathon&apos;s owner on the board.
@@ -119,7 +120,7 @@ export function TeamForm({
                     disabled={!p.on}
                     onChange={(e) => set(m.id, { role: e.target.value as Role })}
                     aria-label={`${m.name}'s role`}
-                    className="min-h-10 w-full rounded-md border border-line bg-panel px-2.5 text-[15px] text-text disabled:opacity-50"
+                    className="field px-2.5 disabled:opacity-50"
                   >
                     {ROLES.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}
                   </select>
@@ -129,7 +130,7 @@ export function TeamForm({
           })}
         </fieldset>
         <div className="flex flex-wrap items-center gap-3">
-          <button disabled={pending} className="min-h-10 rounded-md border border-line-strong bg-panel px-4 text-sm font-semibold transition-colors hover:bg-text hover:text-ground disabled:opacity-50">
+          <button disabled={pending} className="btn btn-secondary">
             {pending ? "Saving" : "Save team"}
           </button>
           {assignments.length > 0 && (
@@ -140,19 +141,16 @@ export function TeamForm({
                 setEditing(false);
                 setStatus(null);
               }}
-              className="min-h-10 rounded-md px-3 text-sm font-semibold text-muted hover:bg-panel-2 hover:text-text disabled:opacity-50"
+              className="btn btn-ghost"
             >
               Cancel
             </button>
           )}
-          <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-sm text-muted">
-            {status?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-            <span className={status?.error ? "font-medium text-text" : ""}>{status?.text}</span>
-          </p>
+          <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
         </div>
         <p className="text-[13px] text-muted">
           You&apos;ll be accountable for this team and the hackathon&apos;s owner on the board.
-          {teamSizeMax ? ` Teams of up to ${teamSizeMax} for this event.` : ""}
+          {teamSizeMax ? ` Max ${teamSizeMax} per team.` : ""}
           {teamSizeMax && chosen.length > teamSizeMax ? <strong className="text-text"> {chosen.length} picked is over the limit.</strong> : null}
         </p>
       </form>
@@ -161,7 +159,7 @@ export function TeamForm({
       <section aria-labelledby="gaps-h" aria-live="polite" className="rounded-[10px] border border-line bg-panel px-5 py-4">
         <h2 id="gaps-h" className="font-display text-xl font-bold">Gaps</h2>
         {lineup.length === 0 ? (
-          <p className="mt-2 text-[15px] text-muted">Pick who&apos;s in to see which roles and skills the team is missing.</p>
+          <p className="mt-2 text-[15px] text-muted">Pick who&apos;s in to check roles and skills.</p>
         ) : gaps.roles.length === 0 && gaps.skills.length === 0 ? (
           <p className="mt-2 flex items-center gap-1.5 text-[15px]"><Icon name="check" size={16} /> Every role and category need is covered.</p>
         ) : (
@@ -174,7 +172,6 @@ export function TeamForm({
             ))}
           </ul>
         )}
-        <p className="mt-3 border-t border-line pt-3 text-[13px] text-muted">A rough guide from the event&apos;s categories and the skills on each member&apos;s profile.</p>
       </section>
     </div>
   );

@@ -34,16 +34,7 @@ export async function Winners({ id }: { id: string }) {
     );
   }
   const b = w.brief;
-  if (!b || !b.winners) {
-    return (
-      <Panel>
-        <p className="mt-2 text-[15px]">No past data</p>
-        <p className="mt-1 text-[13px] text-muted">
-          This comes from earlier Devpost editions by the same organizer, and {w.organizer ? `${w.organizer} has none with winners` : "this event isn't one"}.
-        </p>
-      </Panel>
-    );
-  }
+  if (!b || !b.winners) return null;
   const rows: [string, ReactNode][] = [
     [
       "Mostly built with",

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { phaseOf } from "@hackops/shared";
 import { Icon } from "@/components/icon";
-import { RESULT_META, STAGE_NAME } from "@/lib/stage";
+import { RESULT_META } from "@/lib/stage";
 import { money } from "@/lib/format";
 import { clockTime, shortDate } from "@/lib/time";
 import { getWorkspace } from "@/lib/workspace";
@@ -10,17 +9,14 @@ import { PrizeTracks } from "./tracks";
 import { Winners, WinnersLoading } from "./winners";
 
 const MODE: Record<string, string> = { online: "Online", in_person: "In person", hybrid: "Hybrid" };
-const PHASE: Record<string, string> = { initiation: "Initiation", planning: "Planning", execution: "Execution and monitoring", closing: "Closing" };
 const when = (d: string | null) => (d ? `${shortDate(d)}, ${clockTime(d)} MYT` : null);
 
 export default async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const h = await getWorkspace(id);
-  const phase = phaseOf(h.stage);
   const place = h.mode === "online" ? null : [h.city, h.country].filter(Boolean).join(", ") || "Place not listed";
 
   const rows: [string, ReactNode][] = [
-    ["Stage", <>{STAGE_NAME[h.stage]}{phase && <span className="text-muted"> · {PHASE[phase]}</span>}</>],
     ...(h.result ? [["Result", <ResultBadge key="r" result={h.result} />] as [string, ReactNode]] : []),
     ["Format", <>{MODE[h.mode] ?? h.mode}{place && <span className="text-muted"> · {place}</span>}</>],
     ["Event dates", h.startsAt ? <>{when(h.startsAt)}{h.endsAt && <> to {when(h.endsAt)}</>}</> : <span className="text-muted">Not listed</span>],
@@ -78,9 +74,7 @@ export default async function Overview({ params }: { params: Promise<{ id: strin
           {h.decisionNote ? (
             <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line">{h.decisionNote}</p>
           ) : (
-            <p className="mt-2 text-[15px] leading-relaxed text-muted">
-              Why the team is entering. It&apos;s written when someone decides from the board, or added from the stage control.
-            </p>
+            <p className="mt-2 text-[15px] text-muted">No decision note yet.</p>
           )}
         </section>
         <Suspense fallback={<WinnersLoading />}>

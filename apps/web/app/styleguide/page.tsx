@@ -51,15 +51,15 @@ function Sheet({ theme }: { theme: "light" | "dark" }) {
       <div className="flex flex-col gap-3">
         <h3 className="font-display text-xl font-bold">Controls</h3>
         <div className="flex flex-wrap items-center gap-2">
-          <button className="rounded-md bg-rail px-4 py-2.5 text-sm font-semibold text-gold">Add hackathon</button>
-          <button className="rounded-md border border-line bg-panel px-4 py-2.5 text-sm font-semibold">Skip</button>
-          <button disabled className="rounded-md border border-line bg-panel px-4 py-2.5 text-sm font-semibold opacity-50">Disabled</button>
+          <button className="btn btn-primary">Add hackathon</button>
+          <button className="btn btn-secondary">Skip</button>
+          <button disabled className="btn btn-subtle">Disabled</button>
           <span className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-sm font-medium">Due this week</span>
           <span className="rounded bg-panel-2 px-2 py-0.5 text-xs font-medium">FinTech</span>
         </div>
-        <label className="flex max-w-sm flex-col gap-1 text-sm font-medium">
+        <label className="field-label max-w-sm">
           Hackathon link
-          <input className="rounded-md border border-line bg-panel px-3 py-2 text-[15px] font-normal" placeholder="https://devpost.com/…" />
+          <input className="field" placeholder="https://devpost.com/…" />
         </label>
       </div>
 

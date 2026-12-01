@@ -6,6 +6,7 @@ import { BOARD_STAGES, type BoardCardDto, type BoardDto, type HackathonResult, t
 import { Icon } from "@/components/icon";
 import { MatchClock } from "@/components/match-clock";
 import { AskDialog, Menu } from "@/components/stage";
+import { StatusMessage } from "@/components/status-message";
 import { RESULT_META as RESULT, STAGE_NAME as NAME, askFor, type AskKind, type MoveOpts } from "@/lib/stage";
 import { clockTime, countdown, isUrgent, shortDate } from "@/lib/time";
 import { moveCard } from "@/lib/actions";
@@ -72,13 +73,10 @@ export function Board({ board }: { board: BoardDto }) {
 
   return (
     <>
-      <p role="status" aria-live="polite" className="flex min-h-6 items-center gap-1.5 text-sm text-muted">
-        {status?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-        <span className={status?.error ? "font-medium text-text" : ""}>{status?.text}</span>
-      </p>
+      <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
       <div className="-mx-4 overflow-x-auto px-4 pb-3 max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 sm:mx-0 sm:px-0">
         <ol
-          className="grid gap-3.5 [--col:minmax(184px,1fr)] max-sm:[--col:78vw]"
+          className="grid gap-3.5 [--col:minmax(204px,1fr)] max-sm:[--col:78vw]"
           style={{ gridTemplateColumns: `repeat(${columns.length}, var(--col))` }}
           aria-label="Stages"
         >
@@ -87,7 +85,7 @@ export function Board({ board }: { board: BoardDto }) {
             return (
               <li
                 key={col}
-                className="flex min-h-[340px] snap-start flex-col"
+                className="flex min-h-[200px] snap-start flex-col"
                 onDragOver={(e) => {
                   if (!e.dataTransfer.types.includes(CARD)) return;
                   e.preventDefault();
@@ -117,11 +115,10 @@ export function Board({ board }: { board: BoardDto }) {
                         if (!id) setOver(null);
                       }}
                       onMove={(to) => request(c, to)}
-                      onDecide={() => setAsk({ card: c, kind: "decide" })}
                     />
                   ))}
                   {cards.length === 0 && (
-                    <li className="flex-1 rounded-lg border border-dashed border-line p-3 text-sm leading-snug text-muted">{HINT[col]}</li>
+                    <li className="rounded-lg border border-dashed border-line p-3 text-sm leading-snug text-muted">{HINT[col]}</li>
                   )}
                 </ul>
               </li>
@@ -146,10 +143,10 @@ export function Board({ board }: { board: BoardDto }) {
 }
 
 function Card({
-  card: c, columns, dragging, onDrag, onMove, onDecide,
+  card: c, columns, dragging, onDrag, onMove,
 }: {
   card: BoardCardDto; columns: Column[]; dragging: boolean;
-  onDrag: (id: string | null) => void; onMove: (to: Column) => void; onDecide: () => void;
+  onDrag: (id: string | null) => void; onMove: (to: Column) => void;
 }) {
   const due = c.nextDeadline;
   const live = c.stage === "building" && due?.kind === "submission";
@@ -164,7 +161,7 @@ function Card({
         onDrag(c.id);
       }}
       onDragEnd={() => onDrag(null)}
-      className={`group relative flex cursor-grab flex-col gap-2.5 rounded-lg border border-line bg-panel p-3 transition-[border-color,opacity] duration-150 hover:border-line-strong active:cursor-grabbing ${
+      className={`group relative flex cursor-grab flex-col gap-2 rounded-lg border border-line bg-panel p-3 transition-[border-color,opacity] duration-150 hover:border-line-strong active:cursor-grabbing ${
         dragging ? "opacity-40" : ""
       }`}
     >
@@ -180,7 +177,7 @@ function Card({
       </div>
 
       {live ? (
-        <MatchClock to={due.at} tone="light" />
+        <MatchClock to={due.at} tone="light" compact />
       ) : due ? (
         <p className="leading-none">
           <span className={`font-display text-xl font-bold tabular-nums ${isUrgent(due.at) ? "text-live-text" : ""}`} suppressHydrationWarning>
@@ -192,17 +189,6 @@ function Card({
         </p>
       ) : (
         c.stage !== "results" && c.stage !== "skipped" && <p className="text-[13px] text-muted">No upcoming deadline listed</p>
-      )}
-
-      {c.categories.length > 0 && (
-        <ul className="flex flex-wrap gap-1" aria-label="Categories">
-          {c.categories.slice(0, 3).map((cat) => (
-            <li key={cat.slug} className="rounded-[3px] bg-panel-2 px-2 py-0.5 text-xs font-medium">
-              {cat.name}
-            </li>
-          ))}
-          {c.categories.length > 3 && <li className="px-1 py-0.5 text-xs text-muted">+{c.categories.length - 3}</li>}
-        </ul>
       )}
 
       {c.progress.total > 0 && (
@@ -218,24 +204,19 @@ function Card({
       )}
 
       {/* Controls sit above the card-wide link (relative z-10) so they stay clickable. */}
-      <div className="relative z-10 flex flex-wrap items-center gap-1.5">
+      <div className="relative z-10 flex items-center gap-1.5">
         {c.owner && (
           <span className="grid size-7 place-items-center rounded-full bg-rail font-display text-xs font-bold text-rail-strong" title={c.owner.name}>
             <span aria-hidden>{initials(c.owner.name)}</span>
             <span className="sr-only">Owner: {c.owner.name}</span>
           </span>
         )}
-        {c.stage === "interested" && (
-          <button onClick={onDecide} className="ml-auto min-h-9 rounded-md border border-line-strong bg-panel px-2.5 text-sm font-semibold transition-colors hover:bg-text hover:text-ground">
-            Decide
-          </button>
-        )}
         <Menu
           id={c.id}
           label={<>Move <Icon name="caret-down" size={14} /></>}
           ariaLabel={`Move ${c.title}`}
           heading="Move to"
-          buttonClass={`text-muted hover:bg-panel-2 hover:text-text ${c.stage === "interested" ? "" : "ml-auto"}`}
+          buttonClass="ml-auto text-muted hover:bg-panel-2 hover:text-text"
           items={columns.filter((col) => col !== c.stage).map((col) => ({ key: col, label: NAME[col], onSelect: () => onMove(col) }))}
         />
       </div>

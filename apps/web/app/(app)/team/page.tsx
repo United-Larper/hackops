@@ -24,7 +24,6 @@ export default async function TeamPage() {
   }
   const rows = new Map(work.members.map((r) => [r.member.id, r]));
   const title = new Map(work.hackathons.map((h) => [h.id, h.title]));
-  const busiest = Math.max(1, ...work.members.map((r) => r.openTasks));
 
   return (
     <>
@@ -42,7 +41,7 @@ export default async function TeamPage() {
             </div>
             <ul className="divide-y divide-line rounded-[10px] border border-line bg-panel">
               {members.map((m) => (
-                <MemberRow key={m.id} m={m} row={rows.get(m.id)} busiest={busiest} title={title} />
+                <MemberRow key={m.id} m={m} row={rows.get(m.id)} title={title} />
               ))}
             </ul>
           </section>
@@ -53,7 +52,7 @@ export default async function TeamPage() {
   );
 }
 
-function MemberRow({ m, row, busiest, title }: { m: MemberDto; row?: WorkloadRow; busiest: number; title: Map<string, string> }) {
+function MemberRow({ m, row, title }: { m: MemberDto; row?: WorkloadRow; title: Map<string, string> }) {
   const active = row?.hackathons.length ?? 0;
   const open = row?.openTasks ?? 0;
   return (
@@ -78,9 +77,6 @@ function MemberRow({ m, row, busiest, title }: { m: MemberDto; row?: WorkloadRow
             <span className="font-display text-xl font-bold text-text tabular-nums">{open}</span> open {open === 1 ? "task" : "tasks"}
           </span>
         </p>
-        <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-panel-2" aria-hidden>
-          <span className="block h-full rounded-full bg-text" style={{ width: `${Math.round((open / busiest) * 100)}%` }} />
-        </span>
         {row?.clashes.map(([a, b]) => (
           <p key={`${a}-${b}`} className="mt-1.5 flex items-start gap-1.5 text-[13px] font-medium">
             <Icon name="warning-circle" size={16} className="mt-px shrink-0" />
@@ -99,12 +95,7 @@ function Grid({ members, work, rows }: { members: MemberDto[]; work: TeamWorkloa
   const cell = (memberId: string, hackathonId: string) => rows.get(memberId)?.hackathons.find((x) => x.id === hackathonId);
   return (
     <section aria-labelledby="grid-h" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="grid-h" className="font-display text-2xl font-bold">Who&apos;s responsible</h2>
-        <p className="flex items-center gap-1.5 text-[13px] text-muted">
-          <Accountable /> marks the one accountable person per hackathon.
-        </p>
-      </div>
+      <h2 id="grid-h" className="font-display text-2xl font-bold">Who&apos;s responsible</h2>
       {work.hackathons.length === 0 ? (
         <p className="rounded-[10px] border border-dashed border-line px-5 py-6 text-[15px] text-muted">
           No hackathons are Registered or Building right now. Once one is, its team shows up here.

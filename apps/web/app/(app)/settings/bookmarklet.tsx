@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Icon } from "@/components/icon";
+import { StatusMessage } from "@/components/status-message";
 import { newFillToken } from "@/lib/actions";
 
 /**
@@ -41,19 +41,14 @@ export function Bookmarklet({ origin, token }: { origin: string; token: string |
     }
   }
 
-  const statusLine = (
-    <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-sm text-muted">
-      {status?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-      <span className={status?.error ? "font-medium text-text" : ""}>{status?.text}</span>
-    </p>
-  );
+  const statusLine = <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />;
 
   if (!code) {
     return (
       <div className="flex flex-col gap-3 rounded-[10px] border border-line bg-panel px-5 py-5">
         <p className="max-w-[62ch] text-[15px] leading-relaxed text-muted">Your bookmarklet carries a secret of your own, so it only ever fills your details and the team's. Make it once; make a new one if the bookmark ever leaks.</p>
         <div className="flex flex-wrap items-center gap-3">
-          <button onClick={make} disabled={pending} className="min-h-10 rounded-md bg-rail px-4 text-sm font-semibold text-gold transition-colors hover:bg-rail-2 disabled:opacity-50">
+          <button onClick={make} disabled={pending} className="btn btn-primary">
             {pending ? "Making" : "Make the bookmarklet"}
           </button>
           {statusLine}
@@ -63,37 +58,35 @@ export function Bookmarklet({ origin, token }: { origin: string; token: string |
   }
 
   return (
-    <div className="flex flex-col gap-5 rounded-[10px] border border-line bg-panel px-5 py-5">
+    <div className="flex flex-col gap-4 rounded-[10px] border border-line bg-panel px-5 py-5">
       <div className="flex flex-wrap items-center gap-3">
         <a
           ref={link}
           onClick={(e) => {
             e.preventDefault();
-            setStatus({ text: "Drag this button to the bookmarks bar; clicking it here does nothing." });
+            setStatus({ text: "Drag this chip to your bookmarks bar, or use Copy bookmarklet." });
           }}
           draggable
-          className="inline-flex min-h-11 cursor-grab items-center rounded-md border border-rail-line bg-rail px-4 font-display text-[17px] font-bold tracking-[0.05em] text-gold uppercase active:cursor-grabbing"
+          className="inline-flex min-h-10 cursor-grab items-center rounded-md border border-dashed border-line-strong bg-panel-2 px-3.5 text-sm font-semibold text-text active:cursor-grabbing"
         >
-          HackOps fill
+          Drag: HackOps fill
         </a>
-        <button type="button" onClick={copy} className="min-h-10 rounded-md border border-line px-3.5 text-sm font-semibold hover:border-line-strong">
+        <button type="button" onClick={copy} className="btn btn-secondary">
           Copy bookmarklet
         </button>
       </div>
 
-      <ol className="flex max-w-[62ch] list-decimal flex-col gap-1.5 pl-5 text-[15px] leading-relaxed marker:font-display marker:font-bold">
-        <li>Drag <span className="font-semibold">HackOps fill</span> to the bookmarks bar, or copy it and paste it as a new bookmark's URL.</li>
-        <li>On a registration page, click the bookmark and pick yourself, or team only.</li>
-        <li>Check every outlined field, submit on the site yourself, then mark the hackathon Registered here.</li>
-      </ol>
+      <p className="max-w-[62ch] text-[15px] leading-relaxed">
+        Drag <span className="font-semibold">HackOps fill</span> to your bookmarks bar (or copy its URL), click it on a registration page, and check every field before submitting.
+      </p>
 
       <p className="max-w-[62ch] text-[13px] leading-relaxed text-muted">
-        It fills name, email, organisation, GitHub, LinkedIn, T-shirt, dietary needs, team name and pitch, and never presses submit. HackOps has to be running on this computer, and the browser may ask to allow access to devices on your local network. Forms embedded in a frame from another site can&apos;t be reached: open the form on its own tab.
+        Requires HackOps running on this computer; embedded cross-site forms must be opened in their own tab.
       </p>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
         {confirming && (
-          <button type="button" onClick={() => setConfirming(false)} className="min-h-10 rounded-md px-3 text-sm font-semibold text-muted hover:bg-panel-2 hover:text-text">
+          <button type="button" onClick={() => setConfirming(false)} className="btn btn-ghost">
             Keep
           </button>
         )}
@@ -101,7 +94,7 @@ export function Bookmarklet({ origin, token }: { origin: string; token: string |
           type="button"
           disabled={pending}
           onClick={() => (confirming ? make() : setConfirming(true))}
-          className="min-h-10 rounded-md border border-line px-3.5 text-sm font-semibold hover:border-line-strong disabled:opacity-50"
+          className="btn btn-subtle px-3.5"
         >
           {pending ? "Making" : confirming ? "Make a new one" : "New secret"}
         </button>

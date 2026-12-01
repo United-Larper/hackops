@@ -44,7 +44,8 @@ export function Rail({ me }: { me: MemberRefDto | null }) {
             }`}
           >
             <Icon name={item.icon} />
-            {item.label}
+            <span className="flex-1">{item.label}</span>
+            {item.external && <Icon name="arrow-right" size={13} className="-rotate-45 text-rail-muted" />}
           </Link>
         );
       })}
@@ -60,17 +61,14 @@ export function Rail({ me }: { me: MemberRefDto | null }) {
   );
 }
 
-/** Phone navigation: top bar with the wordmark and settings, five-item bottom bar. */
+/** Phone navigation: compact top bar with wordmark, five-item bottom bar (Discover, Board, Team, Projects, Settings). */
 export function MobileBars() {
   const active = useActive();
   return (
     <>
-      <header className="rail sticky top-0 z-20 flex items-center justify-between bg-rail px-4 py-3 md:hidden">
+      <header className="rail sticky top-0 z-20 flex items-center bg-rail px-4 py-3 md:hidden">
         <Link href="/board" aria-label="HackOps home">
           <Wordmark size={24} />
-        </Link>
-        <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-md text-rail-text">
-          <Icon name="gear-six" size={20} />
         </Link>
       </header>
       <nav aria-label="Main" className="rail fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-rail-line bg-rail pb-[env(safe-area-inset-bottom)] md:hidden">
