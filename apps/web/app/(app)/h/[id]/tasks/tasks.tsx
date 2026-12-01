@@ -4,6 +4,7 @@ import { useOptimistic, useRef, useState, useTransition, type DragEvent } from "
 import type { MemberDto, TaskDto, TaskStatus } from "@hackops/shared";
 import { Icon } from "@/components/icon";
 import { Menu } from "@/components/stage";
+import { StatusMessage } from "@/components/status-message";
 import { addTask, deleteTask, updateTask, type TaskFields } from "@/lib/actions";
 import { MYT, isUrgent, shortDate } from "@/lib/time";
 
@@ -14,7 +15,6 @@ const COLS: { status: TaskStatus; name: string; hint: string }[] = [
 ];
 const NAME = Object.fromEntries(COLS.map((c) => [c.status, c.name])) as Record<TaskStatus, string>;
 const DRAG = "application/x-hackops-task";
-const field = "min-h-10 rounded-md border border-line bg-panel px-3 text-[15px] text-text";
 /** The MYT calendar day of a stored due time, for a date input. */
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: MYT }) : "");
 const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
@@ -44,10 +44,7 @@ export function TaskBoard({ hackathonId, tasks, members }: { hackathonId: string
   return (
     <div className="flex flex-col gap-4">
       <AddTask hackathonId={hackathonId} members={members} onDone={report} />
-      <p role="status" aria-live="polite" className={status ? "flex items-center gap-1.5 text-sm text-muted" : "sr-only"}>
-        {status?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-        <span className={status?.error ? "font-medium text-text" : ""}>{status?.text}</span>
-      </p>
+      <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
       <div className="-mx-4 overflow-x-auto px-4 pb-3 max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 sm:mx-0 sm:px-0">
         <ol className="grid grid-cols-[repeat(3,minmax(220px,1fr))] gap-3.5 max-sm:grid-cols-[repeat(3,78vw)]" aria-label="Task statuses">
           {COLS.map((col) => {
@@ -170,13 +167,13 @@ function AddTask({ hackathonId, members, onDone }: { hackathonId: string; member
         })
       }
     >
-      <input name="title" required maxLength={200} aria-label="New task" placeholder="Add a task…" className={`${field} min-w-56 flex-1`} />
-      <select name="assignee" aria-label="Assignee" className={field}>
+      <input name="title" required maxLength={200} aria-label="New task" placeholder="Add a task…" className="field min-w-56 flex-1" />
+      <select name="assignee" aria-label="Assignee" className="field w-auto">
         <option value="">Unassigned</option>
         {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
-      <input name="due" type="date" aria-label="Due date (MYT)" title="Due date (MYT)" className={field} />
-      <button disabled={pending} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line-strong bg-panel px-3.5 text-sm font-semibold transition-colors hover:bg-text hover:text-ground disabled:opacity-50">
+      <input name="due" type="date" aria-label="Due date (MYT)" title="Due date (MYT)" className="field w-auto" />
+      <button disabled={pending} className="btn btn-secondary px-3.5">
         <Icon name="plus" size={15} /> {pending ? "Adding" : "Add task"}
       </button>
     </form>
@@ -215,29 +212,29 @@ function EditTask({
           else onClose();
         }}
       >
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="field-label">
           Title
-          <input name="title" required maxLength={200} defaultValue={t.title} className={field} />
+          <input name="title" required maxLength={200} defaultValue={t.title} className="field" />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="field-label">
           Assignee
-          <select name="assignee" defaultValue={t.assignee?.id ?? ""} className={field}>
+          <select name="assignee" defaultValue={t.assignee?.id ?? ""} className="field">
             <option value="">Unassigned</option>
             {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="field-label">
           Due date (MYT)
-          <input name="due" type="date" defaultValue={day(t.dueAt)} className={field} />
+          <input name="due" type="date" defaultValue={day(t.dueAt)} className="field" />
         </label>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button type="button" onClick={onDelete} className="min-h-10 rounded-md px-3 text-sm font-semibold text-muted underline hover:text-text">
             Remove task
           </button>
-          <button type="button" onClick={onClose} className="ml-auto min-h-10 rounded-md px-3.5 text-sm font-semibold text-muted hover:bg-panel-2 hover:text-text">
+          <button type="button" onClick={onClose} className="btn btn-ghost ml-auto">
             Cancel
           </button>
-          <button className="min-h-10 rounded-md bg-rail px-4 text-sm font-semibold text-gold hover:bg-rail-2">Save</button>
+          <button className="btn btn-primary">Save</button>
         </div>
       </form>
     </dialog>

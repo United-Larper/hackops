@@ -23,7 +23,7 @@ function Panel({ children, meta, busy }: { children: ReactNode; meta?: ReactNode
           {meta && <p className="mt-0.5 text-[13px] text-muted">{meta}</p>}
         </div>
         <form action={recheck}>
-          <button className="inline-flex min-h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 text-sm font-semibold transition-colors hover:bg-text hover:text-ground">
+          <button className="btn btn-secondary">
             <Icon name="arrow-clockwise" size={16} />
             Check again
           </button>

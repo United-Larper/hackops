@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { ProjectDetailDto, Stage } from "@hackops/shared";
-import { Icon } from "@/components/icon";
 import { ResultSquare } from "@/components/result";
+import { StatusMessage } from "@/components/status-message";
 import { linkProject } from "@/lib/actions";
 import { STAGE_NAME } from "@/lib/stage";
 
@@ -55,9 +55,9 @@ export function Entries({ project, candidates }: { project: ProjectDetailDto; ca
           }}
           className="flex flex-col gap-2 border-t border-line pt-3"
         >
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
+          <label className="field-label">
             Link to a hackathon
-            <select name="hackathon" required className="min-h-10 rounded-md border border-line bg-panel px-2.5 text-[15px] font-normal">
+            <select name="hackathon" required className="field px-2.5">
               {candidates.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title} · {STAGE_NAME[c.stage]}
@@ -66,15 +66,12 @@ export function Entries({ project, candidates }: { project: ProjectDetailDto; ca
               ))}
             </select>
           </label>
-          <button disabled={pending} className="min-h-10 self-start rounded-md border border-line-strong bg-panel px-4 text-sm font-semibold transition-colors hover:bg-text hover:text-ground disabled:opacity-50">
+          <button disabled={pending} className="btn btn-secondary self-start">
             Link project
           </button>
         </form>
       )}
-      <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-sm text-muted empty:hidden">
-        {msg?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-        {msg && <span className={msg.error ? "font-medium text-text" : ""}>{msg.text}</span>}
-      </p>
+      <StatusMessage text={msg?.text} error={msg?.error} collapseWhenEmpty />
     </section>
   );
 }

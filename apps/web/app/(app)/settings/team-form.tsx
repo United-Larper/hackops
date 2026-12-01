@@ -2,11 +2,8 @@
 
 import { useState, useTransition } from "react";
 import type { CategoryDto, TeamDto } from "@hackops/shared";
-import { Icon } from "@/components/icon";
+import { StatusMessage } from "@/components/status-message";
 import { saveTeamProfile } from "@/lib/actions";
-
-const field = "min-h-10 rounded-md border border-line bg-panel px-3 text-[15px] font-normal";
-const label = "flex flex-col gap-1.5 text-sm font-medium";
 
 /** The team row: what sign-up forms ask about the team, plus what the fit score reads. */
 export function TeamForm({ team, categories }: { team: TeamDto | null; categories: CategoryDto[] }) {
@@ -40,22 +37,22 @@ export function TeamForm({ team, categories }: { team: TeamDto | null; categorie
       className="flex flex-col gap-5 rounded-[10px] border border-line bg-panel px-5 py-5"
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className={label}>
+        <label className="field-label">
           Team name
-          <input name="name" required maxLength={120} defaultValue={team?.name} autoComplete="off" className={field} />
+          <input name="name" required maxLength={120} defaultValue={team?.name} autoComplete="off" className="field" />
         </label>
-        <label className={label}>
+        <label className="field-label">
           Home city
-          <input name="homeCity" required maxLength={100} defaultValue={team?.homeCity ?? "Kuala Lumpur"} className={field} />
+          <input name="homeCity" required maxLength={100} defaultValue={team?.homeCity ?? "Kuala Lumpur"} className="field" />
         </label>
-        <label className={`${label} sm:col-span-2`}>
+        <label className="field-label sm:col-span-2">
           Pitch
-          <textarea name="pitch" rows={3} maxLength={2000} defaultValue={team?.pitch ?? ""} className={`${field} py-2 leading-relaxed`} />
+          <textarea name="pitch" rows={3} maxLength={2000} defaultValue={team?.pitch ?? ""} className="field leading-relaxed" />
           <span className="text-xs font-normal text-muted">Two or three sentences on who the team is. Forms that ask about the team get this, and so does the public portfolio.</span>
         </label>
-        <label className={`${label} sm:col-span-2`}>
+        <label className="field-label sm:col-span-2">
           Preferred tech
-          <input name="tech" defaultValue={team?.preferredTech.join(", ")} placeholder="Next.js, Python, Supabase" className={field} />
+          <input name="tech" defaultValue={team?.preferredTech.join(", ")} placeholder="Next.js, Python, Supabase" className="field" />
           <span className="text-xs font-normal text-muted">Separate with commas.</span>
         </label>
       </div>
@@ -76,13 +73,10 @@ export function TeamForm({ team, categories }: { team: TeamDto | null; categorie
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} className="min-h-10 rounded-md bg-rail px-4 text-sm font-semibold text-gold transition-colors hover:bg-rail-2 disabled:opacity-50">
+        <button disabled={pending} className="btn btn-primary">
           {pending ? "Saving" : team ? "Save team profile" : "Create team profile"}
         </button>
-        <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-sm text-muted">
-          {status?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-          <span className={status?.error ? "font-medium text-text" : ""}>{status?.text}</span>
-        </p>
+        <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
       </div>
     </form>
   );

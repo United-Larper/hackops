@@ -2,11 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { RESULTS, type HackathonResult, type Stage } from "@hackops/shared";
-import { Icon } from "@/components/icon";
+import { StatusMessage } from "@/components/status-message";
 import { saveRetro } from "@/lib/actions";
 import { RESULT_META } from "@/lib/stage";
 
-const area = "rounded-md border border-line bg-panel px-3 py-2 text-[15px] font-normal text-text";
 const blank = (v: FormDataEntryValue | null) => String(v ?? "").trim() || null;
 
 export function RetroForm({
@@ -51,28 +50,25 @@ export function RetroForm({
           ))}
         </div>
       </fieldset>
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
+      <label className="field-label">
         About the result
-        <textarea name="resultNote" rows={2} maxLength={2000} defaultValue={resultNote ?? ""} placeholder="Which track, what the judges said" className={area} />
+        <textarea name="resultNote" rows={2} maxLength={2000} defaultValue={resultNote ?? ""} placeholder="Which track, what the judges said" className="field" />
       </label>
       <div className="grid gap-4 md:grid-cols-2">
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
+        <label className="field-label">
           What went well
-          <textarea name="wentWell" rows={6} maxLength={4000} defaultValue={wentWell ?? ""} className={area} />
+          <textarea name="wentWell" rows={6} maxLength={4000} defaultValue={wentWell ?? ""} className="field" />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
+        <label className="field-label">
           What to change next time
-          <textarea name="toChange" rows={6} maxLength={4000} defaultValue={toChange ?? ""} className={area} />
+          <textarea name="toChange" rows={6} maxLength={4000} defaultValue={toChange ?? ""} className="field" />
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} className="min-h-10 rounded-md border border-line-strong bg-panel px-4 text-sm font-semibold transition-colors hover:bg-text hover:text-ground disabled:opacity-50">
+        <button disabled={pending} className="btn btn-secondary">
           {pending ? "Saving" : "Save retro"}
         </button>
-        <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-sm text-muted">
-          {msg?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-          <span className={msg?.error ? "font-medium text-text" : ""}>{msg?.text}</span>
-        </p>
+        <StatusMessage text={msg?.text} error={msg?.error} collapseWhenEmpty />
       </div>
     </form>
   );

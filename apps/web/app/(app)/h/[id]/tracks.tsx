@@ -3,6 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import type { PrizeTrack, TrackFit, WorkspaceDto } from "@hackops/shared";
 import { Icon } from "@/components/icon";
+import { StatusMessage } from "@/components/status-message";
 import { importTracks, saveTracks } from "@/lib/actions";
 
 type Track = WorkspaceDto["prizeTracks"][number];
@@ -12,8 +13,6 @@ const FIT: Record<TrackFit, { word: string; cls: string; hint: string }> = {
   maybe: { word: "Maybe", cls: "border border-line-strong", hint: "matches the event's categories, or is a placement prize" },
   no: { word: "No", cls: "text-muted", hint: "no match" },
 };
-const field = "min-h-10 w-full rounded-md border border-line bg-panel px-3 text-[15px] text-text";
-const btn = "min-h-10 rounded-md border border-line-strong bg-panel px-4 text-sm font-semibold transition-colors hover:bg-text hover:text-ground disabled:opacity-50";
 
 /** Prize tracks with the finder's verdict, the team's "entering" marks, and typing or importing tracks. */
 export function PrizeTracks({ hackathonId, tracks, hasProject, canImport }: { hackathonId: string; tracks: Track[]; hasProject: boolean; canImport: boolean }) {
@@ -63,7 +62,7 @@ export function PrizeTracks({ hackathonId, tracks, hasProject, canImport }: { ha
                   setMsg(r.error ? { text: r.error, error: true } : { text: "Imported from Devpost." });
                 })
               }
-              className={`${btn} inline-flex items-center gap-2`}
+              className="btn btn-secondary"
             >
               <Icon name="arrow-clockwise" size={16} />
               Import from Devpost
@@ -73,7 +72,7 @@ export function PrizeTracks({ hackathonId, tracks, hasProject, canImport }: { ha
             type="button"
             onClick={() => setAdding((v) => !v)}
             aria-expanded={adding}
-            className={`${btn} inline-flex items-center gap-1.5`}
+            className="btn btn-secondary"
           >
             <Icon name={adding ? "x" : "plus"} size={15} />
             {adding ? "Close" : "Add track"}
@@ -137,30 +136,27 @@ export function PrizeTracks({ hackathonId, tracks, hasProject, canImport }: { ha
             save([...shown, { name, prize, description, entering: false }], `Added ${name}.`);
           }}
         >
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="field-label">
             Track
-            <input name="name" required maxLength={200} placeholder="Best use of AI" className={field} />
+            <input name="name" required maxLength={200} placeholder="Best use of AI" className="field" />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="field-label">
             Prize <span className="sr-only">(optional)</span>
-            <input name="prize" maxLength={200} placeholder="Optional" className={field} />
+            <input name="prize" maxLength={200} placeholder="Optional" className="field" />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
+          <label className="field-label sm:col-span-2">
             What the judges look for <span className="sr-only">(optional)</span>
-            <input name="description" maxLength={2000} placeholder="Optional; the finder matches tech named here" className={field} />
+            <input name="description" maxLength={2000} placeholder="Optional; the finder matches tech named here" className="field" />
           </label>
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <button disabled={pending} className={`${btn} inline-flex items-center gap-2`}>
+            <button disabled={pending} className="btn btn-secondary">
               <Icon name="plus" size={16} />
               Save track
             </button>
           </div>
         </form>
       )}
-      <p role="status" aria-live="polite" className={msg ? "flex items-center gap-1.5 border-t border-line px-4 py-2.5 text-sm text-muted sm:px-5" : "sr-only"}>
-        {msg?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-        <span className={msg?.error ? "font-medium text-text" : ""}>{msg?.text}</span>
-      </p>
+      <StatusMessage text={msg?.text} error={msg?.error} collapseWhenEmpty className="border-t border-line px-4 py-2.5 sm:px-5" />
     </section>
   );
 }

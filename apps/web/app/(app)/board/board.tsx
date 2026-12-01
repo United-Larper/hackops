@@ -6,6 +6,7 @@ import { BOARD_STAGES, type BoardCardDto, type BoardDto, type HackathonResult, t
 import { Icon } from "@/components/icon";
 import { MatchClock } from "@/components/match-clock";
 import { AskDialog, Menu } from "@/components/stage";
+import { StatusMessage } from "@/components/status-message";
 import { RESULT_META as RESULT, STAGE_NAME as NAME, askFor, type AskKind, type MoveOpts } from "@/lib/stage";
 import { clockTime, countdown, isUrgent, shortDate } from "@/lib/time";
 import { moveCard } from "@/lib/actions";
@@ -72,10 +73,7 @@ export function Board({ board }: { board: BoardDto }) {
 
   return (
     <>
-      <p role="status" aria-live="polite" className={status ? "flex items-center gap-1.5 text-sm text-muted" : "sr-only"}>
-        {status?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-        <span className={status?.error ? "font-medium text-text" : ""}>{status?.text}</span>
-      </p>
+      <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
       <div className="-mx-4 overflow-x-auto px-4 pb-3 max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 sm:mx-0 sm:px-0">
         <ol
           className="grid gap-3.5 [--col:minmax(204px,1fr)] max-sm:[--col:78vw]"

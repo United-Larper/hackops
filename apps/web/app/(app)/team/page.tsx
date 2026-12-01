@@ -29,7 +29,7 @@ export default async function TeamPage() {
       <PageHeader
         title="Team"
         action={
-          <Link href="/team/new" className="inline-flex min-h-10 items-center gap-2 rounded-md bg-rail px-4 text-sm font-semibold text-gold transition-colors hover:bg-rail-2">
+          <Link href="/team/new" className="btn btn-primary">
             <Icon name="plus" size={16} /> Add member
           </Link>
         }

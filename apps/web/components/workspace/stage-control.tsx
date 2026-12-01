@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { Stage } from "@hackops/shared";
 import { Icon } from "@/components/icon";
 import { AskDialog, Menu } from "@/components/stage";
+import { StatusMessage } from "@/components/status-message";
 import { STAGE_NAME, askFor, type AskKind, type MoveOpts } from "@/lib/stage";
 import { moveCard } from "@/lib/actions";
 
@@ -24,9 +25,7 @@ export function StageControl({ id, title, stage, decisionNote }: { id: string; t
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-      <p role="status" aria-live="polite" className="text-sm font-medium">
-        {pending ? <span className="text-muted">Saving…</span> : error && <><Icon name="warning-circle" size={15} className="mr-1 align-[-2px]" />{error}</>}
-      </p>
+      <StatusMessage text={pending ? "Saving…" : error || null} error={!pending && Boolean(error)} collapseWhenEmpty className="font-medium" />
       <Menu
         id={`stage-${id}`}
         label={<>{STAGE_NAME[stage]} <Icon name="caret-down" size={14} /></>}

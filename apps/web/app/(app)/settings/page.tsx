@@ -54,11 +54,11 @@ export default async function SettingsPage() {
               <p className="min-w-0 flex-1 text-[15px]">
                 Signed in as <span className="font-semibold">{me.name}</span>
               </p>
-              <Link href={`/team/${me.id}`} className="min-h-10 content-center rounded-md border border-line px-3.5 text-sm font-semibold hover:border-line-strong">
+              <Link href={`/team/${me.id}`} className="btn btn-subtle px-3.5">
                 Your details
               </Link>
               <form action={logout}>
-                <button className="min-h-10 rounded-md border border-line px-3.5 text-sm font-semibold hover:border-line-strong">Sign out</button>
+                <button className="btn btn-subtle px-3.5">Sign out</button>
               </form>
             </section>
           )}

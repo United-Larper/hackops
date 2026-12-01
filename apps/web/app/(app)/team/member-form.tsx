@@ -2,13 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { ROLES, type MemberDto, type MemberInput, type Role } from "@hackops/shared";
-import { Icon } from "@/components/icon";
+import { StatusMessage } from "@/components/status-message";
 import { removeMember, saveMember } from "@/lib/actions";
 import { ROLE_LABEL } from "@/lib/format";
 
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"] as const;
-const field = "min-h-10 rounded-md border border-line bg-panel px-3 text-[15px] font-normal";
-const label = "flex flex-col gap-1.5 text-sm font-medium";
 
 /** Add or edit a member. Sign-up fields (organisation, T-shirt, dietary) feed phase 09's sign-up assist. */
 export function MemberForm({ member }: { member?: MemberDto }) {
@@ -55,29 +53,29 @@ export function MemberForm({ member }: { member?: MemberDto }) {
       className="flex flex-col gap-5 rounded-[10px] border border-line bg-panel px-5 py-5"
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className={`${label} sm:col-span-2`}>
+        <label className="field-label sm:col-span-2">
           Name
-          <input name="name" required maxLength={120} defaultValue={member?.name} autoComplete="off" className={field} />
+          <input name="name" required maxLength={120} defaultValue={member?.name} autoComplete="off" className="field" />
         </label>
-        <label className={label}>
+        <label className="field-label">
           Email
-          <input name="email" type="email" defaultValue={member?.email ?? ""} autoComplete="off" className={field} />
+          <input name="email" type="email" defaultValue={member?.email ?? ""} autoComplete="off" className="field" />
         </label>
-        <label className={label}>
+        <label className="field-label">
           Organisation
-          <input name="organisation" maxLength={200} defaultValue={member?.organisation ?? ""} placeholder="University or employer" className={field} />
+          <input name="organisation" maxLength={200} defaultValue={member?.organisation ?? ""} placeholder="University or employer" className="field" />
         </label>
-        <label className={label}>
+        <label className="field-label">
           GitHub
-          <input name="githubUrl" type="url" defaultValue={member?.githubUrl ?? ""} placeholder="https://github.com/…" className={field} />
+          <input name="githubUrl" type="url" defaultValue={member?.githubUrl ?? ""} placeholder="https://github.com/…" className="field" />
         </label>
-        <label className={label}>
+        <label className="field-label">
           LinkedIn
-          <input name="linkedinUrl" type="url" defaultValue={member?.linkedinUrl ?? ""} placeholder="https://linkedin.com/in/…" className={field} />
+          <input name="linkedinUrl" type="url" defaultValue={member?.linkedinUrl ?? ""} placeholder="https://linkedin.com/in/…" className="field" />
         </label>
-        <label className={`${label} sm:col-span-2`}>
+        <label className="field-label sm:col-span-2">
           Skills
-          <input name="skills" defaultValue={member?.skills.join(", ")} placeholder="React, Python, Figma" className={field} />
+          <input name="skills" defaultValue={member?.skills.join(", ")} placeholder="React, Python, Figma" className="field" />
           <span className="text-xs font-normal text-muted">Separate with commas. The workspace uses these to spot skill gaps.</span>
         </label>
       </div>
@@ -95,32 +93,29 @@ export function MemberForm({ member }: { member?: MemberDto }) {
       </fieldset>
 
       <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
-        <label className={label}>
+        <label className="field-label">
           T-shirt size
-          <select name="tshirtSize" defaultValue={member?.tshirtSize ?? ""} className={field}>
+          <select name="tshirtSize" defaultValue={member?.tshirtSize ?? ""} className="field">
             <option value="">Not set</option>
             {SIZES.map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
-        <label className={label}>
+        <label className="field-label">
           Dietary needs
-          <input name="dietary" maxLength={200} defaultValue={member?.dietary ?? ""} placeholder="Vegetarian, halal, none" className={field} />
+          <input name="dietary" maxLength={200} defaultValue={member?.dietary ?? ""} placeholder="Vegetarian, halal, none" className="field" />
         </label>
         <p className="text-xs text-muted sm:col-span-2">Asked on most sign-up forms; kept here so nobody types them twice.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} className="min-h-10 rounded-md bg-rail px-4 text-sm font-semibold text-gold transition-colors hover:bg-rail-2 disabled:opacity-50">
+        <button disabled={pending} className="btn btn-primary">
           {pending ? "Saving" : member ? "Save member" : "Add member"}
         </button>
-        <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-sm text-muted">
-          {status?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-          <span className={status?.error ? "font-medium text-text" : ""}>{status?.text}</span>
-        </p>
+        <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
         {member && (
           <div className="ml-auto flex items-center gap-2">
             {confirming && (
-              <button type="button" onClick={() => setConfirming(false)} className="min-h-10 rounded-md px-3 text-sm font-semibold text-muted hover:bg-panel-2 hover:text-text">
+              <button type="button" onClick={() => setConfirming(false)} className="btn btn-ghost">
                 Keep
               </button>
             )}
@@ -128,7 +123,7 @@ export function MemberForm({ member }: { member?: MemberDto }) {
               type="button"
               disabled={pending}
               onClick={() => (confirming ? remove() : setConfirming(true))}
-              className="min-h-10 rounded-md border border-line px-3.5 text-sm font-semibold hover:border-line-strong disabled:opacity-50"
+              className="btn btn-subtle px-3.5"
             >
               {confirming ? `Remove ${member.name}` : "Remove member"}
             </button>

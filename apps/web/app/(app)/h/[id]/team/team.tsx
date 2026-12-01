@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { ROLES, skillGaps, type AssignmentDto, type CategoryDto, type MemberDto, type Role } from "@hackops/shared";
 import { Icon } from "@/components/icon";
+import { StatusMessage } from "@/components/status-message";
 import { saveTeam } from "@/lib/actions";
 import { ROLE_LABEL as ROLE } from "@/lib/format";
 
@@ -83,7 +84,7 @@ export function TeamForm({
                     disabled={!p.on}
                     onChange={(e) => set(m.id, { role: e.target.value as Role })}
                     aria-label={`${m.name}'s role`}
-                    className="min-h-10 w-full rounded-md border border-line bg-panel px-2.5 text-[15px] text-text disabled:opacity-50"
+                    className="field px-2.5 disabled:opacity-50"
                   >
                     {ROLES.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}
                   </select>
@@ -104,13 +105,10 @@ export function TeamForm({
           })}
         </fieldset>
         <div className="flex flex-wrap items-center gap-3">
-          <button disabled={pending} className="min-h-10 rounded-md border border-line-strong bg-panel px-4 text-sm font-semibold transition-colors hover:bg-text hover:text-ground disabled:opacity-50">
+          <button disabled={pending} className="btn btn-secondary">
             {pending ? "Saving" : "Save team"}
           </button>
-          <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-sm text-muted">
-            {status?.error && <Icon name="warning-circle" size={16} className="text-text" />}
-            <span className={status?.error ? "font-medium text-text" : ""}>{status?.text}</span>
-          </p>
+          <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
         </div>
         <p className="text-[13px] text-muted">
           One accountable member becomes the board owner.

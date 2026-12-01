@@ -1,11 +1,10 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Icon } from "@/components/icon";
+import { StatusMessage } from "@/components/status-message";
 import { addNote } from "@/lib/actions";
 
 const KINDS = ["Note", "Decision", "Blocker", "Idea"] as const;
-const field = "min-h-10 rounded-md border border-line bg-panel px-3 text-[15px] text-text";
 
 /** A note for the activity feed, posted as the signed-in member; the kind is written as a prefix so the feed reads on its own. */
 export function NoteForm({ hackathonId }: { hackathonId: string }) {
@@ -27,23 +26,21 @@ export function NoteForm({ hackathonId }: { hackathonId: string }) {
         })
       }
     >
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="field-label">
         Add a note
-        <textarea name="text" required rows={3} maxLength={3900} placeholder="A decision, a blocker, an idea…" className={`${field} py-2`} />
+        <textarea name="text" required rows={3} maxLength={3900} placeholder="A decision, a blocker, an idea…" className="field" />
       </label>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-xs font-medium text-muted">
           Kind
-          <select name="kind" className={field}>
+          <select name="kind" className="field w-auto">
             {KINDS.map((k) => <option key={k}>{k}</option>)}
           </select>
         </label>
-        <button disabled={pending} className="min-h-10 rounded-md border border-line-strong bg-panel px-4 text-sm font-semibold transition-colors hover:bg-text hover:text-ground disabled:opacity-50">
+        <button disabled={pending} className="btn btn-secondary">
           {pending ? "Posting" : "Post note"}
         </button>
-        <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-sm font-medium">
-          {error && <><Icon name="warning-circle" size={16} />{error}</>}
-        </p>
+        <StatusMessage text={error || null} error={Boolean(error)} collapseWhenEmpty className="font-medium" />
       </div>
     </form>
   );
