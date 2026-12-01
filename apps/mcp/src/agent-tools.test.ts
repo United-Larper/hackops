@@ -63,6 +63,20 @@ describe("agent tools", () => {
     });
   });
 
+  it("update_hackathon echoes the event's details, never what the team wrote about it", async () => {
+    const { call } = await connect();
+    fetchMock.mockResolvedValueOnce(
+      reply(200, {
+        id: "h1", title: "KL AI Hack", url: "https://example.com", stage: "registered", mode: "online", prizeTracks: [{ name: "Best AI", sponsor: null, prize: null, fit: "strong" }],
+        categories: [{ slug: "ai-ml", name: "AI / ML" }], decisionNote: "PRIVATE decision", retroWentWell: "PRIVATE retro", resultNote: "PRIVATE result",
+        assignments: [], tasks: [], activity: [{ id: "a1", kind: "note", text: "PRIVATE note", member: null, createdAt: "2026-12-01T00:00:00Z" }], project: null,
+      }),
+    );
+    const { data } = await call("update_hackathon", { id: "h1", decisionNote: "Go" });
+    expect(JSON.stringify(data)).not.toContain("PRIVATE");
+    expect(data.hackathon).toMatchObject({ title: "KL AI Hack", prizeTracks: [{ name: "Best AI" }], categories: ["ai-ml"] });
+  });
+
   it("ships the start and finish skills as prompts", async () => {
     const { client } = await connect();
     expect((await client.listPrompts()).prompts.map((p) => p.name)).toEqual(["start", "finish"]);

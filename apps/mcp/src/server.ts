@@ -64,6 +64,14 @@ const overview = (h: WorkspaceDto, workspaceUrl: string) => ({
   workspaceUrl,
 });
 
+/** What add_hackathon and update_hackathon echo back: the event's public details, nothing the team wrote about it. */
+const details = (h: WorkspaceDto) => ({
+  id: h.id, title: h.title, url: h.url, organizer: h.organizer, mode: h.mode, city: h.city, country: h.country, stage: h.stage,
+  startsAt: h.startsAt, endsAt: h.endsAt, registrationClosesAt: h.registrationClosesAt, submissionDueAt: h.submissionDueAt, judgingAt: h.judgingAt,
+  prizeAmount: h.prizeAmount, prizeCurrency: h.prizeCurrency, teamSizeMax: h.teamSizeMax, eligibility: h.eligibility,
+  prizeTracks: h.prizeTracks.map((t) => ({ name: t.name, sponsor: t.sponsor, prize: t.prize })), categories: h.categories.map((c) => c.slug),
+});
+
 const repo = z.string().max(500).optional().describe("This repo's git remote (`git remote get-url origin`), so HackOps can tell which hackathon it belongs to");
 
 const prompt = (lines: string[]) => ({ messages: [{ role: "user" as const, content: { type: "text" as const, text: lines.join("\n") } }] });
@@ -216,7 +224,7 @@ export function createHackopsMcpServer(client = new HackopsClient()): McpServer 
           title: created.title,
           stage: created.stage,
           workspaceUrl: client.workspaceUrl(created.id),
-          hackathon: created,
+          hackathon: details(created),
         });
       } catch (err) {
         if (err instanceof HackopsApiError && err.status === 409) {
@@ -267,7 +275,7 @@ export function createHackopsMcpServer(client = new HackopsClient()): McpServer 
       try {
         const patch = HackathonPatch.parse(rest);
         const updated = await client.updateHackathon(id, patch);
-        return jsonResult({ updated: true, id: updated.id, workspaceUrl: client.workspaceUrl(updated.id), hackathon: updated });
+        return jsonResult({ updated: true, id: updated.id, workspaceUrl: client.workspaceUrl(updated.id), hackathon: details(updated) });
       } catch (err) {
         return jsonResult({ error: err instanceof Error ? err.message : String(err) }, true);
       }
