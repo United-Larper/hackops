@@ -149,7 +149,7 @@ export const ConsentInput = z.object({
   clientId: z.string().min(1).max(200),
   redirectUri: z.url().max(2000),
   codeChallenge: z.string().regex(/^[\w-]{43,128}$/, "Not a PKCE challenge"),
-  state: z.string().max(1000).optional(),
+  state: z.string().max(4096).optional(),
   /** false: the member said no, and the agent is told `access_denied`. */
   approve: z.boolean().default(true),
 });

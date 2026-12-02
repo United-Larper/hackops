@@ -33,21 +33,21 @@ const pkce = () => {
 const token = (form: Record<string, string>) => raw().post("/token").type("form").send(form);
 
 /** Register, authorize, approve as the tester: what Claude Code and the /connect page do. */
-async function connect() {
+async function connect(state = "s1") {
   const reg = (await raw().post("/register").send({ client_name: "Claude Code", redirect_uris: [REDIRECT], token_endpoint_auth_method: "none" }).expect(201)).body;
   const { verifier, challenge } = pkce();
   const auth = await raw()
     .get("/authorize")
-    .query({ response_type: "code", client_id: reg.client_id, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: "S256", state: "s1" })
+    .query({ response_type: "code", client_id: reg.client_id, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: "S256", state })
     .expect(302);
   const connectUrl = new URL(auth.headers.location);
   expect(connectUrl.pathname).toBe("/connect");
   const { redirect } = (await http()
     .post("/oauth/consent")
-    .send({ clientId: reg.client_id, redirectUri: connectUrl.searchParams.get("redirect_uri"), codeChallenge: connectUrl.searchParams.get("code_challenge"), state: "s1" })
+    .send({ clientId: reg.client_id, redirectUri: connectUrl.searchParams.get("redirect_uri"), codeChallenge: connectUrl.searchParams.get("code_challenge"), state })
     .expect(201)).body;
   const back = new URL(redirect);
-  expect(back.searchParams.get("state")).toBe("s1");
+  expect(back.searchParams.get("state")).toBe(state);
   return { clientId: reg.client_id as string, code: back.searchParams.get("code")!, verifier };
 }
 
@@ -86,6 +86,10 @@ describe("connecting a coding agent", () => {
 
     await raw().get("/me/next-tasks").set("authorization", `Bearer ${tokens.access_token}`).expect(200);
     expect((await http().get("/me/agents").expect(200)).body).toEqual([expect.objectContaining({ name: "Claude Code" })]);
+  });
+
+  it("accepts long OAuth state tokens from cloud agents", async () => {
+    await connect("x".repeat(1200));
   });
 
   it("refresh tokens rotate; using a replaced one again ends the agent's access", async () => {
