@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HackathonPatch, MemberPatch, ProjectPatch, TaskPatch, repoKey } from "./schemas";
+import { ConsentInput, HackathonPatch, MemberPatch, ProjectPatch, TaskPatch, repoKey } from "./schemas";
 
 // A PATCH must only carry the fields sent; a filled-in default would overwrite stored data.
 describe("patch schemas", () => {
@@ -23,5 +23,17 @@ describe("repoKey", () => {
     }
     expect(repoKey("not a repo")).toBeNull();
     expect(repoKey("https://github.com/team")).toBeNull();
+  });
+});
+
+describe("ConsentInput", () => {
+  it("accepts long OAuth state strings from cloud clients", () => {
+    const parsed = ConsentInput.parse({
+      clientId: "b97eea2d-ad3e-4724-92ab-b3ac33dcaf08",
+      redirectUri: "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-123",
+      codeChallenge: "4MCk6G5JdIgzku9OMUMP9d0zCGc-VJd8cVToows-UZI",
+      state: "a".repeat(1200),
+    });
+    expect(parsed.state).toHaveLength(1200);
   });
 });
