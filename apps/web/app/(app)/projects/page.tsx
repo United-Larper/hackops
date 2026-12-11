@@ -15,7 +15,7 @@ export default async function ProjectsPage() {
   try {
     projects = await api<ProjectSummaryDto[]>("/projects");
   } catch (e) {
-    unstable_rethrow(e); // let the sign-in redirect through
+    unstable_rethrow(e);
     error = e instanceof ApiError ? e.message : "Couldn't load the projects.";
   }
 
@@ -23,41 +23,70 @@ export default async function ProjectsPage() {
     <>
       <PageHeader
         title="Projects"
+        subtitle={
+          projects.length > 0
+            ? `Reusable builds across hackathons · ${projects.length} project${projects.length === 1 ? "" : "s"}`
+            : "Reusable builds linked across hackathons"
+        }
         action={
           <Link href="/projects/new" className="btn btn-primary">
-            <Icon name="plus" size={16} /> Add project
+            <Icon name="plus" size={16} /> New project
           </Link>
         }
       />
       {error ? (
         <EmptyState title="Projects unavailable">{error}</EmptyState>
       ) : projects.length === 0 ? (
-        <EmptyState title="No projects yet">Add the projects the team builds, with repo, demo, video and slide links, then link each one to the hackathons it was entered in.</EmptyState>
+        <EmptyState title="No projects yet">
+          Add the projects the team builds, with repo, demo, video and slide links, then link each one to the hackathons it was entered in.
+        </EmptyState>
       ) : (
-        <ul className="divide-y divide-line rounded-[10px] border border-line bg-panel">
+        <ul className="grid gap-4 md:grid-cols-2">
           {projects.map((p) => {
             const missing = PROJECT_LINKS.filter((l) => !p[l.key]).map((l) => l.label.toLowerCase());
             return (
               <li key={p.id}>
                 <Link
                   href={`/projects/${p.id}`}
-                  className="grid gap-x-6 gap-y-2 px-4 py-3 transition-colors hover:bg-panel-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5"
+                  className="surface-card flex h-full flex-col gap-3 p-5 transition-colors hover:border-border-strong"
                 >
-                  <span className="min-w-0">
-                    <span className="block font-semibold">{p.name}</span>
-                    {p.description && <span className="block truncate text-[13px] text-muted">{p.description}</span>}
-                    {p.tech.length > 0 && (
-                      <span className="mt-1.5 flex flex-wrap gap-1.5">
-                        {p.tech.map((t) => <span key={t} className="rounded-[3px] bg-panel-2 px-2 py-0.5 text-xs font-medium">{t}</span>)}
+                  <div className="flex items-start gap-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-brand-soft text-brand-primary">
+                      <Icon name="folder-simple" size={18} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="truncate font-display text-[19px] leading-6 font-semibold text-text-primary">{p.name}</h2>
+                      <p className="text-[12px] text-text-muted">
+                        {p.entries} {p.entries === 1 ? "hackathon" : "hackathons"}
+                      </p>
+                    </div>
+                    {missing.length === 0 ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-check-pass-soft px-2.5 py-0.5 text-[11px] font-medium text-check-pass">
+                        <Icon name="check" size={11} /> All links in
+                      </span>
+                    ) : (
+                      <span className="shrink-0 rounded-full bg-bg-sunken px-2.5 py-0.5 text-[11px] font-medium text-text-muted">
+                        {missing.length} missing
                       </span>
                     )}
-                  </span>
-                  <span className="text-[13px] text-muted sm:text-right">
-                    <span className="block">
-                      <span className="font-display text-xl font-bold text-text tabular-nums">{p.entries}</span> {p.entries === 1 ? "hackathon" : "hackathons"}
-                    </span>
-                    <span className="block">{missing.length === 0 ? "All links in" : `No ${missing.join(", ")}`}</span>
-                  </span>
+                  </div>
+
+                  {p.description && <p className="line-clamp-2 text-[14px] leading-5 text-text-secondary">{p.description}</p>}
+
+                  {p.tech.length > 0 && (
+                    <ul className="flex flex-wrap gap-1.5">
+                      {p.tech.map((t) => (
+                        <li key={t} className="rounded-[6px] bg-bg-sunken px-2 py-0.5 text-[11px] font-medium text-text-secondary">
+                          {t}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="mt-auto flex items-center justify-between border-t border-border-default pt-3 text-[12px] text-text-muted">
+                    <span>{missing.length === 0 ? "Ready for submission & portfolio" : `Missing: ${missing.join(", ")}`}</span>
+                    <Icon name="chevron-right" size={15} />
+                  </div>
                 </Link>
               </li>
             );

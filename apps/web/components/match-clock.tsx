@@ -32,19 +32,19 @@ export function MatchClock({
   }, []);
 
   const over = now >= target;
-  const color = tone === "dark" ? "text-live" : "text-live-text";
+  const color = tone === "dark" ? "text-brand-volt" : "text-urgency-critical";
   const text = label ?? (compact ? "Live" : "Live · to submission");
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       <time
         dateTime={to}
         suppressHydrationWarning
-        className={`font-display leading-none font-extrabold ${compact ? "text-[22px]" : "text-[30px]"} ${color}`}
+        className={`font-mono leading-none font-semibold tabular-nums ${compact ? "text-[18px]" : "text-[26px]"} ${color}`}
         aria-label={over ? "Deadline passed" : `${parts(target - now).replaceAll(":", " ")} left`}
       >
         {parts(target - now)}
       </time>
-      <span className={`text-xs font-semibold tracking-[0.08em] uppercase ${color}`}>{over ? "Full time" : text}</span>
+      <span className={`text-[11px] font-semibold tracking-[0.06em] uppercase ${color}`}>{over ? "Full time" : text}</span>
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function FilterSelect({
         const out = p.toString();
         router.replace(out ? `${basePath}?${out}` : basePath);
       }}
-      className="h-9 rounded-md border border-line bg-panel px-2.5 text-sm text-text"
+      className="h-9 rounded-[10px] border border-border-default bg-bg-surface px-3 text-[13px] font-medium text-text-primary transition-colors hover:border-border-strong"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>

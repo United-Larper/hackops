@@ -1,77 +1,154 @@
 @import "tailwindcss";
 
-/* HackOps · Matchday. Tokens are CSS variables so light and dark swap in one place.
-   Signal red (--live / --live-text) is reserved for the live clock and anything due within 24 hours; nothing else may use it. */
+/* HackOps — Figma UI Redesign tokens (WIx5eSHLG3FCHeplTZM1OO). */
 
 :root,
 [data-theme="light"] {
-  --ground: #f4f4f1;
-  --panel: #ffffff;
-  --panel-2: #ecece6;
-  --line: #deded6;
-  --line-strong: #141412;
-  --text: #141412;
-  --muted: #5a5a53;
+  /* Surfaces */
+  --bg-canvas: #f4f2ec;
+  --bg-surface: #ffffff;
+  --bg-sunken: #ebe8e0;
+  --bg-inverse: #121418;
+  --bg-inverse-2: #1e2128;
 
-  --rail: #0e0e0c;
-  --rail-2: #1d1d1a;
-  --rail-line: #2c2c28;
-  --rail-text: #d4d4cc;
-  --rail-muted: #8f8f87;
-  --rail-strong: #f4f4f1;
+  /* Borders */
+  --border-default: #d9d5ca;
+  --border-strong: #b9b4a6;
+  --border-inverse: #33373f;
 
-  --gold: #f4c21b;
-  --on-gold: #0e0e0c;
+  /* Text */
+  --text-primary: #121418;
+  --text-secondary: #4a4f5a;
+  --text-muted: #7a808c;
+  --text-inverse: #f4f2ec;
+  --text-inverse-muted: #9ca2ae;
 
-  --live: #ff4d2e;
-  --live-text: #c22e13;
+  /* Brand */
+  --brand-primary: #2d3bf0;
+  --brand-hover: #1f2ac4;
+  --brand-soft: #e4e6ff;
+  --brand-volt: #d6ff3d;
 
-  --won: #157a43;
+  /* Urgency */
+  --urgency-calm: #18794e;
+  --urgency-calm-soft: #ddf2e6;
+  --urgency-warning: #b86e00;
+  --urgency-warning-soft: #fff0d4;
+  --urgency-critical: #d92d20;
+  --urgency-critical-soft: #fde4e1;
+
+  /* Check */
+  --check-pass: #18794e;
+  --check-pass-soft: #ddf2e6;
+  --check-fail: #d92d20;
+  --check-fail-soft: #fde4e1;
+  --check-unknown: #7a808c;
+  --check-unknown-soft: #efede7;
+
+  /* Result */
+  --result-won: #9a6b00;
+  --result-won-soft: #ffefc2;
+  --result-finalist: #5b33c4;
+  --result-finalist-soft: #ece5ff;
+  --result-participated: #4a4f5a;
+  --result-participated-soft: #ebe8e0;
+
+  /* Stage */
+  --stage-discovered: #7a808c;
+  --stage-considering: #2d3bf0;
+  --stage-signed-up: #0e7c86;
+  --stage-building: #b86e00;
+  --stage-submitted: #5b33c4;
+  --stage-done: #18794e;
+
+  /* Demo */
+  --demo-fill: #ffe58a;
+  --demo-text: #5c4500;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Legacy aliases mapped to the redesigned tokens */
+  --ground: var(--bg-canvas);
+  --panel: var(--bg-surface);
+  --panel-2: var(--bg-sunken);
+  --line: var(--border-default);
+  --line-strong: var(--border-strong);
+  --text: var(--text-primary);
+  --muted: var(--text-muted);
+
+  --rail: var(--bg-inverse);
+  --rail-2: var(--bg-inverse-2);
+  --rail-line: var(--border-inverse);
+  --rail-text: var(--text-inverse-muted);
+  --rail-muted: var(--text-inverse-muted);
+  --rail-strong: var(--text-inverse);
+
+  --gold: var(--brand-volt);
+  --on-gold: var(--text-primary);
+
+  --live: var(--urgency-critical);
+  --live-text: var(--urgency-critical);
+
+  --won: var(--result-won);
   --on-won: #ffffff;
-  --part: #3a3a35;
-  --on-part: #e5e5de;
+  --part: var(--result-participated);
+  --on-part: #ffffff;
 
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --ground: #121210;
-    --panel: #1b1b18;
-    --panel-2: #262622;
-    --line: #2f2f2a;
-    --line-strong: #edede6;
-    --text: #edede6;
-    --muted: #a4a49b;
-    --rail: #090907;
-    --rail-2: #1d1d1a;
-    --live-text: #ff6a4d;
-    --won: #1fa35b;
-    --on-won: #0e0e0c;
-    --part: #45453f;
-    color-scheme: dark;
-  }
-}
-
-:root[data-theme="dark"],
-[data-theme="dark"] {
-  --ground: #121210;
-  --panel: #1b1b18;
-  --panel-2: #262622;
-  --line: #2f2f2a;
-  --line-strong: #edede6;
-  --text: #edede6;
-  --muted: #a4a49b;
-  --rail: #090907;
-  --rail-2: #1d1d1a;
-  --live-text: #ff6a4d;
-  --won: #1fa35b;
-  --on-won: #0e0e0c;
-  --part: #45453f;
-  color-scheme: dark;
-}
-
 @theme inline {
+  --color-bg-canvas: var(--bg-canvas);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-sunken: var(--bg-sunken);
+  --color-bg-inverse: var(--bg-inverse);
+  --color-bg-inverse-2: var(--bg-inverse-2);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-border-inverse: var(--border-inverse);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-text-inverse: var(--text-inverse);
+  --color-text-inverse-muted: var(--text-inverse-muted);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-volt: var(--brand-volt);
+  --color-urgency-calm: var(--urgency-calm);
+  --color-urgency-calm-soft: var(--urgency-calm-soft);
+  --color-urgency-warning: var(--urgency-warning);
+  --color-urgency-warning-soft: var(--urgency-warning-soft);
+  --color-urgency-critical: var(--urgency-critical);
+  --color-urgency-critical-soft: var(--urgency-critical-soft);
+  --color-check-pass: var(--check-pass);
+  --color-check-pass-soft: var(--check-pass-soft);
+  --color-check-fail: var(--check-fail);
+  --color-check-fail-soft: var(--check-fail-soft);
+  --color-check-unknown: var(--check-unknown);
+  --color-check-unknown-soft: var(--check-unknown-soft);
+  --color-result-won: var(--result-won);
+  --color-result-won-soft: var(--result-won-soft);
+  --color-result-finalist: var(--result-finalist);
+  --color-result-finalist-soft: var(--result-finalist-soft);
+  --color-result-participated: var(--result-participated);
+  --color-result-participated-soft: var(--result-participated-soft);
+  --color-stage-discovered: var(--stage-discovered);
+  --color-stage-considering: var(--stage-considering);
+  --color-stage-signed-up: var(--stage-signed-up);
+  --color-stage-building: var(--stage-building);
+  --color-stage-submitted: var(--stage-submitted);
+  --color-stage-done: var(--stage-done);
+  --color-demo-fill: var(--demo-fill);
+  --color-demo-text: var(--demo-text);
+
+  /* Legacy color utilities */
   --color-ground: var(--ground);
   --color-panel: var(--panel);
   --color-panel-2: var(--panel-2);
@@ -94,43 +171,44 @@
   --color-part: var(--part);
   --color-on-part: var(--on-part);
 
-  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-geist), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  --radius-chip: 3px;
-  --radius-panel: 10px;
+  --radius-chip: 6px;
+  --radius-panel: 14px;
 }
 
-/* Browser surfaces carry the design too. */
 html {
-  background: var(--ground);
-  color: var(--text);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 body {
-  background: var(--ground);
-  color: var(--text);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
 }
 ::selection {
-  background: var(--gold);
-  color: var(--on-gold);
+  background: var(--brand-volt);
+  color: var(--text-primary);
 }
 input,
-textarea {
-  caret-color: var(--text);
+textarea,
+select {
+  caret-color: var(--text-primary);
 }
 :focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 .rail :focus-visible {
-  outline-color: var(--gold);
+  outline-color: var(--brand-volt);
 }
 * {
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--border-default) transparent;
   scrollbar-width: thin;
 }
 a {
@@ -149,28 +227,40 @@ a {
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors disabled:opacity-50;
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-[13px] leading-4 font-medium transition-colors disabled:opacity-50;
+  }
+  .btn-sm {
+    @apply min-h-7 gap-1.5 rounded-[6px] px-2.5 py-1.5 text-[12px] leading-4;
   }
   .btn-primary {
-    @apply bg-rail text-gold hover:bg-rail-2;
+    @apply bg-brand-primary text-text-inverse hover:bg-brand-hover;
+  }
+  .btn-live {
+    @apply bg-brand-volt text-text-primary hover:brightness-95;
+  }
+  .btn-danger {
+    @apply bg-urgency-critical text-text-inverse hover:brightness-95;
   }
   .btn-secondary {
-    @apply border border-line-strong bg-panel text-text hover:bg-text hover:text-ground;
+    @apply border border-border-strong bg-bg-surface text-text-primary hover:bg-bg-sunken;
   }
   .btn-subtle {
-    @apply border border-line bg-panel text-text hover:border-line-strong;
+    @apply border border-border-default bg-bg-surface text-text-primary hover:border-border-strong hover:bg-bg-sunken;
   }
   .btn-ghost {
-    @apply px-3 text-muted hover:bg-panel-2 hover:text-text;
+    @apply px-3 text-text-secondary hover:bg-bg-sunken hover:text-text-primary;
   }
   .field {
-    @apply min-h-10 w-full rounded-md border border-line bg-panel px-3 text-[15px] font-normal text-text;
+    @apply min-h-10 w-full rounded-[10px] border border-border-default bg-bg-surface px-3 py-2 text-[14px] leading-5 font-normal text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:shadow-[0_0_0_3px_rgba(45,59,240,0.22)] focus:outline-none;
   }
   textarea.field {
-    @apply py-2;
+    @apply py-2.5;
   }
   .field-label {
-    @apply flex flex-col gap-1.5 text-sm font-medium;
+    @apply flex flex-col gap-1.5 text-[13px] leading-4 font-medium text-text-secondary;
+  }
+  .surface-card {
+    @apply rounded-[14px] border border-border-default bg-bg-surface;
   }
 }
 

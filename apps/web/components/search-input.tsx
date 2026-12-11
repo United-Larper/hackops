@@ -62,7 +62,7 @@ export function SearchInput({
       }}
       className={`relative flex items-center ${className}`}
     >
-      <Icon name="magnifying-glass" size={15} className="pointer-events-none absolute left-2.5 text-muted" />
+      <Icon name="magnifying-glass" size={15} className="pointer-events-none absolute left-3 text-text-muted" />
       <input
         type="search"
         value={text}
@@ -81,14 +81,14 @@ export function SearchInput({
             clear();
           }
         }}
-        className="h-9 w-full rounded-md border border-line bg-panel pr-8 pl-8 text-sm text-text placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+        className="h-9 w-full rounded-[10px] border border-border-default bg-bg-surface pr-8 pl-9 text-[13px] text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:shadow-[0_0_0_3px_rgba(45,59,240,0.22)] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       {text && (
         <button
           type="button"
           onClick={clear}
           aria-label="Clear search"
-          className="absolute right-1 grid size-7 place-items-center rounded text-muted transition-colors hover:bg-panel-2 hover:text-text"
+          className="absolute right-1 grid size-7 place-items-center rounded-[6px] text-text-muted transition-colors hover:bg-bg-sunken hover:text-text-primary"
         >
           <Icon name="x" size={14} />
         </button>

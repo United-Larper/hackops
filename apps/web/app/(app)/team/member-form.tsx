@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { ROLES, type MemberDto, type MemberInput, type Role } from "@hackops/shared";
+import { Icon } from "@/components/icon";
 import { StatusMessage } from "@/components/status-message";
 import { saveMember } from "@/lib/actions";
-import { ROLE_LABEL } from "@/lib/format";
+import { initials, ROLE_LABEL } from "@/lib/format";
 
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"] as const;
 
@@ -41,8 +42,21 @@ export function MemberForm({ member }: { member: MemberDto }) {
         e.preventDefault();
         submit(new FormData(e.currentTarget));
       }}
-      className="flex flex-col gap-5 rounded-[10px] border border-line bg-panel px-5 py-5"
+      className="surface-card flex flex-col gap-5 p-6"
     >
+      <div className="flex items-center gap-3.5">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-soft font-display text-base font-bold text-brand-primary" aria-hidden>
+          {initials(member.name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-[17px] font-semibold text-text-primary">Profile</h2>
+          <p className="text-[12px] text-text-muted">Shown on your team page and registration autofill</p>
+        </div>
+        <button disabled={pending} className="btn btn-primary btn-sm">
+          {pending ? "Saving…" : "Save"}
+        </button>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="field-label sm:col-span-2">
           Name
@@ -67,23 +81,23 @@ export function MemberForm({ member }: { member: MemberDto }) {
         <label className="field-label sm:col-span-2">
           Skills
           <input name="skills" defaultValue={member.skills.join(", ")} placeholder="React, Python, Figma" className="field" />
-          <span className="text-xs font-normal text-muted">Separate with commas. The workspace uses these to spot skill gaps.</span>
+          <span className="text-[12px] font-normal text-text-muted">Separate with commas. The workspace uses these to spot skill gaps.</span>
         </label>
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-medium">Preferred roles</legend>
+        <legend className="mb-1 text-[13px] font-medium text-text-secondary">Preferred roles</legend>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {ROLES.map((r) => (
-            <label key={r} className="flex min-h-10 items-center gap-2 text-[15px]">
-              <input type="checkbox" name="roles" value={r} defaultChecked={member.preferredRoles.includes(r)} className="size-[18px] accent-[var(--text)]" />
+            <label key={r} className="flex min-h-9 items-center gap-2 text-[14px] text-text-primary">
+              <input type="checkbox" name="roles" value={r} defaultChecked={member.preferredRoles.includes(r)} className="size-4 accent-[var(--brand-primary)]" />
               {ROLE_LABEL[r]}
             </label>
           ))}
         </div>
       </fieldset>
 
-      <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+      <div className="grid gap-4 border-t border-border-default pt-4 sm:grid-cols-2">
         <label className="field-label">
           T-shirt size
           <select name="tshirtSize" defaultValue={member.tshirtSize ?? ""} className="field">
@@ -95,15 +109,16 @@ export function MemberForm({ member }: { member: MemberDto }) {
           Dietary needs
           <input name="dietary" maxLength={200} defaultValue={member.dietary ?? ""} placeholder="Vegetarian, halal, none" className="field" />
         </label>
-        <p className="text-xs text-muted sm:col-span-2">Asked on most sign-up forms; kept here so nobody types them twice.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-bg-sunken px-3.5 py-2.5 text-[12px] text-text-secondary sm:col-span-2">
+          <span>Contact &amp; sign-up fields are used only for registration autofill.</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-bg-inverse px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-text-inverse uppercase">
+            <Icon name="lock" size={11} />
+            Private · never on portfolio
+          </span>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} className="btn btn-primary">
-          {pending ? "Saving" : "Save member"}
-        </button>
-        <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
-      </div>
+      <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
     </form>
   );
 }

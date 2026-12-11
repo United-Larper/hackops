@@ -43,7 +43,7 @@ export function Menu({
         popoverTarget={`menu-${id}`}
         style={anchor}
         aria-label={ariaLabel}
-        className={`menu-button inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-semibold transition-colors ${buttonClass}`}
+        className={`menu-button inline-flex min-h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[13px] font-medium transition-colors ${buttonClass}`}
       >
         {label}
       </button>
@@ -53,9 +53,9 @@ export function Menu({
         popover="auto"
         style={anchor}
         onToggle={(e) => place((e.nativeEvent as ToggleEvent).newState === "open")}
-        className="menu-pop min-w-40 rounded-md border border-line-strong bg-panel p-1 text-text"
+        className="menu-pop min-w-44 rounded-[10px] border border-border-strong bg-bg-surface p-1.5 text-text-primary shadow-lg"
       >
-        <p className="px-2.5 pt-1.5 pb-1 text-xs text-muted">{heading}</p>
+        <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-[0.04em] text-text-muted uppercase">{heading}</p>
         {items.map((it) => (
           <button
             key={it.key}
@@ -63,7 +63,7 @@ export function Menu({
               pop.current?.hidePopover();
               it.onSelect();
             }}
-            className="flex min-h-9 w-full items-center rounded-md px-2.5 text-left text-sm font-medium hover:bg-panel-2"
+            className="flex min-h-9 w-full items-center rounded-[6px] px-2.5 text-left text-[13px] font-medium hover:bg-bg-sunken"
           >
             {it.label}
           </button>
@@ -87,9 +87,9 @@ export function AskDialog({
       }}
       onClose={onClose}
       aria-labelledby="ask-h"
-      className="m-auto w-[min(440px,calc(100vw-32px))] rounded-[10px] border border-line bg-panel p-5 text-text backdrop:bg-rail/60"
+      className="m-auto w-[min(460px,calc(100vw-32px))] rounded-[14px] border border-border-default bg-bg-surface p-6 text-text-primary shadow-xl backdrop:bg-bg-inverse/60"
     >
-      <h2 id="ask-h" className="font-display text-2xl leading-tight font-bold">
+      <h2 id="ask-h" className="font-display text-2xl leading-tight font-semibold tracking-[-0.4px]">
         {kind === "decide" ? `Enter ${title}?` : `How did ${title} go?`}
       </h2>
       {kind === "decide" ? (
@@ -111,7 +111,7 @@ export function AskDialog({
               placeholder="Why it's worth entering, or why not"
               className="field"
             />
-            <span className="text-xs font-normal text-muted">Optional. Kept on the workspace overview.</span>
+            <span className="text-xs font-normal text-text-muted">Optional. Kept on the workspace overview.</span>
           </label>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" onClick={onClose} className="btn btn-ghost">
@@ -127,15 +127,15 @@ export function AskDialog({
         </form>
       ) : (
         <div className="mt-4 flex flex-col gap-4">
-          <p className="text-[15px] text-muted">Pick the result to move it to Results. It goes into the form guide.</p>
-          <div className="grid grid-cols-3 gap-2">
+          <p className="text-[14px] text-text-secondary">Pick the result to move it to Results.</p>
+          <div className="grid grid-cols-3 gap-2.5">
             {RESULTS.map((r) => (
               <button
                 key={r}
                 onClick={() => onConfirm("results", { result: r })}
-                className="flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-md border border-line bg-panel text-sm font-semibold hover:border-line-strong"
+                className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-[10px] border border-border-default bg-bg-surface text-[13px] font-semibold hover:border-border-strong hover:bg-bg-sunken"
               >
-                <span className={`grid size-[26px] place-items-center rounded-[3px] font-display text-base font-bold ${RESULT_META[r].cls}`} aria-hidden>
+                <span className={`grid size-7 place-items-center rounded-[6px] font-mono text-sm font-semibold ${RESULT_META[r].cls}`} aria-hidden>
                   {RESULT_META[r].letter}
                 </span>
                 {RESULT_META[r].word}

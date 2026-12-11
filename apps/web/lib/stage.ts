@@ -8,9 +8,9 @@ export const STAGE_NAME: Record<Stage, string> = {
 };
 
 export const RESULT_META = {
-  won: { letter: "W", word: "Won", cls: "bg-won text-on-won" },
-  finalist: { letter: "F", word: "Finalist", cls: "bg-gold text-on-gold" },
-  participated: { letter: "P", word: "Participated", cls: "bg-part text-on-part" },
+  won: { letter: "W", word: "Won", cls: "bg-result-won-soft text-result-won" },
+  finalist: { letter: "F", word: "Finalist", cls: "bg-result-finalist-soft text-result-finalist" },
+  participated: { letter: "P", word: "Participated", cls: "bg-result-participated-soft text-result-participated" },
 } satisfies Record<HackathonResult, unknown>;
 
 export type MoveOpts = { result?: HackathonResult; note?: string };

@@ -30,38 +30,40 @@ export function LinksForm({ hackathonId, project, sharedWith }: { hackathonId: s
         run(() => saveProjectLinks(project.id, links), "Links saved.");
       }}
     >
-      <div className="divide-y divide-line rounded-[10px] border border-line bg-panel">
+      <div className="divide-y divide-border-default rounded-[10px] border border-border-default">
         {PROJECT_LINKS.map((l) => {
           const url = project[l.key];
           return (
-            <label key={l.key} className="grid gap-1.5 px-4 py-3 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-5">
-              <span className="text-[13px] text-muted">{l.label}</span>
+            <label key={l.key} className="flex flex-col gap-1.5 px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-medium text-text-secondary">{l.label}</span>
+                {url ? (
+                  <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-medium text-brand-primary hover:underline">
+                    Open <Icon name="external" size={12} />
+                  </a>
+                ) : (
+                  <span className="text-[11px] text-text-muted">Missing</span>
+                )}
+              </div>
               <input name={l.key} type="url" defaultValue={url ?? ""} placeholder={l.hint} className="field" />
-              {url ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium underline">
-                  Open <Icon name="arrow-right" size={13} className="-rotate-45" />
-                </a>
-              ) : (
-                <span className="text-sm text-muted">Missing</span>
-              )}
             </label>
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} className="btn btn-secondary">{pending ? "Saving" : "Save links"}</button>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <button disabled={pending} className="btn btn-primary btn-sm">{pending ? "Saving…" : "Save links"}</button>
         <button
           type="button"
           disabled={pending}
           onClick={() => run(() => linkProject(hackathonId, null), "Project unlinked.")}
-          className="min-h-10 px-2 text-sm font-semibold text-muted underline hover:text-text"
+          className="text-[12px] font-medium text-text-muted underline hover:text-text-primary"
         >
           Unlink project
         </button>
         {status}
       </div>
       {sharedWith > 0 && (
-        <p className="text-[13px] text-muted">
+        <p className="text-[12px] text-text-muted">
           {project.name} is also linked to {sharedWith} other hackathon{sharedWith === 1 ? "" : "s"}; link changes show there too.
         </p>
       )}
@@ -73,38 +75,38 @@ export function LinksForm({ hackathonId, project, sharedWith }: { hackathonId: s
 export function PickProject({ hackathonId, projects, suggested }: { hackathonId: string; projects: ProjectDto[]; suggested: string }) {
   const { run, pending, status } = useSave();
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="flex flex-col gap-4">
       {projects.length > 0 && (
         <form
           action={(fd) => run(() => linkProject(hackathonId, String(fd.get("project"))), "Project linked.")}
-          className="flex flex-col gap-3 rounded-[10px] border border-line bg-panel p-4 sm:p-5"
+          className="surface-card flex flex-col gap-3 p-5"
         >
-          <h2 className="font-display text-xl font-bold">Link an existing project</h2>
+          <h2 className="font-display text-[17px] font-semibold text-text-primary">Link an existing project</h2>
           <label className="field-label">
             Project
             <select name="project" required className="field">
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
-          <button disabled={pending} className="btn btn-secondary self-start">Link project</button>
+          <button disabled={pending} className="btn btn-primary btn-sm self-start">Link project</button>
         </form>
       )}
       <form
         action={(fd) => run(() => createProject(hackathonId, String(fd.get("name")).trim(), String(fd.get("repo")).trim() || null), "Project created and linked.")}
-        className="flex flex-col gap-3 rounded-[10px] border border-line bg-panel p-4 sm:p-5"
+        className="surface-card flex flex-col gap-3 p-5"
       >
-        <h2 className="font-display text-xl font-bold">Start a new project</h2>
+        <h2 className="font-display text-[17px] font-semibold text-text-primary">Start a new project</h2>
         <label className="field-label">
           Name
           <input name="name" required maxLength={200} defaultValue={suggested} className="field" />
         </label>
         <label className="field-label">
-          Repository <span className="font-normal text-muted">(optional)</span>
+          Repository <span className="font-normal text-text-muted">(optional)</span>
           <input name="repo" type="url" placeholder="https://github.com/…" className="field" />
         </label>
-        <button disabled={pending} className="btn btn-secondary self-start">Create and link</button>
+        <button disabled={pending} className="btn btn-secondary btn-sm self-start">Create and link</button>
       </form>
-      <div className="md:col-span-2">{status}</div>
+      {status}
     </div>
   );
 }

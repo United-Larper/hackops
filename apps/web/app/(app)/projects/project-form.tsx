@@ -43,7 +43,7 @@ export function ProjectForm({ project }: { project?: ProjectDto }) {
         e.preventDefault();
         submit(new FormData(e.currentTarget));
       }}
-      className="flex flex-col gap-5 rounded-[10px] border border-line bg-panel px-5 py-5"
+      className="surface-card flex flex-col gap-5 p-6"
     >
       <label className="field-label">
         Name
@@ -59,15 +59,15 @@ export function ProjectForm({ project }: { project?: ProjectDto }) {
           placeholder="What it does and who it's for, in a sentence or two"
           className="field"
         />
-        <span className="text-xs font-normal text-muted">Shown on the public portfolio.</span>
+        <span className="text-[12px] font-normal text-text-muted">Shown on the public portfolio.</span>
       </label>
       <label className="field-label">
         Tech
         <input name="tech" defaultValue={project?.tech.join(", ")} placeholder="Next.js, Python, Firebase" className="field" />
-        <span className="text-xs font-normal text-muted">Separate with commas.</span>
+        <span className="text-[12px] font-normal text-text-muted">Separate with commas.</span>
       </label>
 
-      <fieldset className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+      <fieldset className="grid gap-4 border-t border-border-default pt-4 sm:grid-cols-2">
         <legend className="sr-only">Links</legend>
         {PROJECT_LINKS.map((l) => (
           <label key={l.key} className="field-label">
@@ -79,7 +79,7 @@ export function ProjectForm({ project }: { project?: ProjectDto }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <button disabled={pending} className="btn btn-primary">
-          {pending ? "Saving" : project ? "Save project" : "Add project"}
+          {pending ? "Saving…" : project ? "Save project" : "Add project"}
         </button>
         <StatusMessage text={status?.text} error={status?.error} collapseWhenEmpty />
         {project && (
@@ -93,14 +93,14 @@ export function ProjectForm({ project }: { project?: ProjectDto }) {
               type="button"
               disabled={pending}
               onClick={() => (confirming ? remove() : setConfirming(true))}
-              className="btn btn-subtle px-3.5"
+              className={confirming ? "btn btn-danger btn-sm" : "btn btn-subtle btn-sm"}
             >
               {confirming ? `Remove ${project.name}` : "Remove project"}
             </button>
           </div>
         )}
       </div>
-      {confirming && <p className="-mt-2 text-[13px] text-muted">Its hackathons keep their results but lose the link to this project.</p>}
+      {confirming && <p className="-mt-2 text-[12px] text-text-muted">Its hackathons keep their results but lose the link to this project.</p>}
     </form>
   );
 }

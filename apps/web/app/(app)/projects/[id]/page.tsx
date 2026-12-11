@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { BOARD_STAGES, type BoardDto, type ProjectDetailDto } from "@hackops/shared";
@@ -32,7 +33,12 @@ export default async function ProjectPage({ params }: Props) {
     .map((h) => ({ id: h.id, title: h.title, stage: h.stage, hasOther: h.projectId !== null }));
   return (
     <>
-      <PageHeader title={p.name} />
+      <div className="flex items-center gap-1.5 text-[12px] text-text-muted">
+        <Link href="/projects" className="hover:text-text-primary hover:underline">Projects</Link>
+        <span>›</span>
+        <span className="text-text-primary">{p.name}</span>
+      </div>
+      <PageHeader title={p.name} subtitle={p.description ?? undefined} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,48rem)_minmax(280px,360px)] lg:items-start">
         <ProjectForm key={p.id} project={p} />
         <Entries project={p} candidates={candidates} />

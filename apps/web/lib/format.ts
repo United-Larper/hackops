@@ -9,6 +9,8 @@ export const money = (amount: number, currency: string | null) => {
 
 export const ROLE_LABEL = { lead: "Lead", developer: "Developer", designer: "Designer", pitch: "Pitch" } as const;
 
+export const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+
 /** A project's five links, in the order they're shown. */
 export const PROJECT_LINKS = [
   { key: "repoUrl", label: "Repository", hint: "https://github.com/…" },
