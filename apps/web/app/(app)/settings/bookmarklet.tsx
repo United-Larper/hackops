@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Icon } from "@/components/icon";
 import { StatusMessage } from "@/components/status-message";
 import { newFillToken } from "@/lib/actions";
 
@@ -45,11 +46,13 @@ export function Bookmarklet({ origin, token }: { origin: string; token: string |
 
   if (!code) {
     return (
-      <div className="flex flex-col gap-3 rounded-[10px] border border-line bg-panel px-5 py-5">
-        <p className="max-w-[62ch] text-[15px] leading-relaxed text-muted">Your bookmarklet carries a secret of your own, so it only ever fills your details and the team's. Make it once; make a new one if the bookmark ever leaks.</p>
+      <div className="flex flex-col gap-3">
+        <p className="max-w-[62ch] text-[14px] leading-relaxed text-text-secondary">
+          Your bookmarklet carries a secret of your own, so it only ever fills your details and the team&apos;s. Make it once; make a new one if the bookmark ever leaks.
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <button onClick={make} disabled={pending} className="btn btn-primary">
-            {pending ? "Making" : "Make the bookmarklet"}
+            {pending ? "Making…" : "Make the bookmarklet"}
           </button>
           {statusLine}
         </div>
@@ -58,47 +61,57 @@ export function Bookmarklet({ origin, token }: { origin: string; token: string |
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-[10px] border border-line bg-panel px-5 py-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <a
-          ref={link}
-          onClick={(e) => {
-            e.preventDefault();
-            setStatus({ text: "Drag this chip to your bookmarks bar, or use Copy bookmarklet." });
-          }}
-          draggable
-          className="inline-flex min-h-10 cursor-grab items-center rounded-md border border-dashed border-line-strong bg-panel-2 px-3.5 text-sm font-semibold text-text active:cursor-grabbing"
-        >
-          Drag: HackOps fill
-        </a>
-        <button type="button" onClick={copy} className="btn btn-secondary">
-          Copy bookmarklet
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <ol className="flex flex-col gap-1.5 text-[13px] text-text-secondary">
+          <li>1. Show your bookmarks bar (Ctrl/Cmd + Shift + B)</li>
+          <li>2. Drag the volt button onto the bar (or copy its URL)</li>
+          <li>3. Click it on any registration form and verify fields before submitting</li>
+        </ol>
+        <div className="flex flex-col items-center gap-1.5 rounded-[14px] border border-dashed border-border-strong bg-bg-sunken/50 px-5 py-4">
+          <a
+            ref={link}
+            onClick={(e) => {
+              e.preventDefault();
+              setStatus({ text: "Drag this chip to your bookmarks bar, or use Copy bookmarklet." });
+            }}
+            draggable
+            className="btn btn-live btn-sm cursor-grab active:cursor-grabbing"
+          >
+            <Icon name="bookmark" size={14} />
+            HackOps fill
+          </a>
+          <span className="text-[11px] text-text-muted">Drag to bookmarks bar</span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 rounded-[10px] bg-bg-inverse px-4 py-3 text-text-inverse">
+        <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-text-inverse-muted">{code}</code>
+        <button type="button" onClick={copy} className="btn btn-live btn-sm shrink-0">
+          <Icon name="copy" size={13} />
+          Copy
         </button>
       </div>
 
-      <p className="max-w-[62ch] text-[15px] leading-relaxed">
-        Drag <span className="font-semibold">HackOps fill</span> to your bookmarks bar (or copy its URL), click it on a registration page, and check every field before submitting.
-      </p>
-
-      <p className="max-w-[62ch] text-[13px] leading-relaxed text-muted">
-        Requires HackOps running on this computer; embedded cross-site forms must be opened in their own tab.
-      </p>
-
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
-        {confirming && (
-          <button type="button" onClick={() => setConfirming(false)} className="btn btn-ghost">
-            Keep
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {confirming && (
+            <button type="button" onClick={() => setConfirming(false)} className="btn btn-ghost btn-sm">
+              Keep
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => (confirming ? make() : setConfirming(true))}
+            className="btn btn-subtle btn-sm"
+          >
+            <Icon name="arrow-clockwise" size={13} />
+            {pending ? "Making…" : confirming ? "Make a new secret" : "Regenerate token"}
           </button>
-        )}
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => (confirming ? make() : setConfirming(true))}
-          className="btn btn-subtle px-3.5"
-        >
-          {pending ? "Making" : confirming ? "Make a new one" : "New secret"}
-        </button>
-        {confirming ? <p className="text-[13px] text-muted">The bookmark you have now stops working.</p> : statusLine}
+          {confirming && <span className="text-[12px] text-urgency-warning">The bookmark you have now stops working.</span>}
+        </div>
+        {!confirming && statusLine}
       </div>
     </div>
   );

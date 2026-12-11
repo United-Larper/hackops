@@ -9,12 +9,12 @@ export function RefreshButton() {
   const [state, action, pending] = useActionState<RefreshState, FormData>(refreshDiscovery, null);
   return (
     <form action={action} className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-      <p role="status" aria-live="polite" className={`text-sm ${state?.failed ? "text-live-text" : "text-muted"}`}>
+      <p role="status" aria-live="polite" className={`text-[13px] ${state?.failed ? "text-urgency-critical" : "text-text-muted"}`}>
         {pending ? "Checking Devpost, MLH and the Malaysian list…" : state?.message}
       </p>
-      <button disabled={pending} className="btn btn-primary disabled:opacity-60">
+      <button disabled={pending} className="btn btn-secondary disabled:opacity-60">
         <Icon name="arrow-clockwise" size={16} className={pending ? "animate-spin" : ""} />
-        {pending ? "Refreshing" : "Refresh now"}
+        {pending ? "Refreshing" : "Refresh"}
       </button>
     </form>
   );
@@ -48,13 +48,17 @@ export function DecideMenu({ id, action }: { id: string; action: (fd: FormData) 
         aria-expanded={open}
         aria-controls={`decide-${id}`}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line-strong bg-panel px-3.5 text-sm font-semibold transition-colors hover:bg-panel-2"
+        className="btn btn-primary btn-sm px-3"
       >
+        <Icon name="chevron-right" size={14} />
         Decide
-        <Icon name="caret-down" size={14} className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <form id={`decide-${id}`} action={action} className="absolute left-0 z-10 mt-1 flex w-56 flex-col rounded-md border border-line-strong bg-panel p-1 lg:right-0 lg:left-auto">
+        <form
+          id={`decide-${id}`}
+          action={action}
+          className="absolute left-0 z-10 mt-1.5 flex w-56 flex-col rounded-[10px] border border-border-strong bg-bg-surface p-1.5 shadow-lg lg:right-0 lg:left-auto"
+        >
           <input type="hidden" name="id" value={id} />
           {CHOICES.map((c) => (
             <Choice key={c.stage} {...c} />
@@ -69,9 +73,14 @@ export function DecideMenu({ id, action }: { id: string; action: (fd: FormData) 
 function Choice({ stage, word, hint }: (typeof CHOICES)[number]) {
   const { pending } = useFormStatus();
   return (
-    <button name="stage" value={stage} disabled={pending} className="flex min-h-11 flex-col items-start justify-center rounded-[4px] px-3 py-1.5 text-left transition-colors hover:bg-panel-2 disabled:opacity-50">
-      <span className="text-sm font-semibold">{word}</span>
-      <span className="text-xs text-muted">{hint}</span>
+    <button
+      name="stage"
+      value={stage}
+      disabled={pending}
+      className="flex min-h-11 flex-col items-start justify-center rounded-[6px] px-3 py-1.5 text-left transition-colors hover:bg-bg-sunken disabled:opacity-50"
+    >
+      <span className="text-[13px] font-semibold text-text-primary">{word}</span>
+      <span className="text-[12px] text-text-muted">{hint}</span>
     </button>
   );
 }

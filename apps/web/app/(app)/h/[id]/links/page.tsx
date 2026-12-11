@@ -15,26 +15,35 @@ export default async function LinksTab({ params }: { params: Promise<{ id: strin
   const sharedWith = detail ? detail.hackathons.length - 1 : 0;
 
   return (
-    <div className="flex flex-col gap-5">
-      {h.project ? (
-        <section aria-labelledby="project-h" className="flex flex-col gap-3">
-          <div>
-            <h2 id="project-h" className="font-display text-2xl font-bold">{h.project.name}</h2>
-            {h.project.description && <p className="mt-1 max-w-[62ch] text-[15px] text-muted">{h.project.description}</p>}
-            {h.project.tech.length > 0 && (
-              <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Tech">
-                {h.project.tech.map((t) => <li key={t} className="rounded-[3px] bg-panel-2 px-2 py-0.5 text-xs font-medium">{t}</li>)}
-              </ul>
-            )}
-          </div>
-          <LinksForm hackathonId={h.id} project={h.project} sharedWith={sharedWith} />
-        </section>
-      ) : (
-        <PickProject hackathonId={h.id} projects={projects} suggested={`${h.title} entry`} />
-      )}
-      <Suspense fallback={<CheckLoading />}>
-        <SubmissionCheck id={h.id} />
-      </Suspense>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.85fr)] lg:items-start">
+      <div>
+        <Suspense fallback={<CheckLoading />}>
+          <SubmissionCheck id={h.id} />
+        </Suspense>
+      </div>
+
+      <div className="flex flex-col gap-5">
+        {h.project ? (
+          <section aria-labelledby="project-h" className="surface-card flex flex-col gap-4 p-5">
+            <div>
+              <h2 id="project-h" className="font-display text-[17px] font-semibold text-text-primary">{h.project.name}</h2>
+              {h.project.description && <p className="mt-1 text-[13px] text-text-secondary">{h.project.description}</p>}
+              {h.project.tech.length > 0 && (
+                <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Tech">
+                  {h.project.tech.map((t) => (
+                    <li key={t} className="rounded-[6px] bg-bg-sunken px-2 py-0.5 text-[11px] font-medium text-text-secondary">
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <LinksForm hackathonId={h.id} project={h.project} sharedWith={sharedWith} />
+          </section>
+        ) : (
+          <PickProject hackathonId={h.id} projects={projects} suggested={`${h.title} entry`} />
+        )}
+      </div>
     </div>
   );
 }

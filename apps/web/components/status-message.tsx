@@ -17,10 +17,10 @@ export function StatusMessage({
     <p
       role="status"
       aria-live="polite"
-      className={empty && collapseWhenEmpty ? "sr-only" : `flex items-center gap-1.5 text-sm text-muted ${className}`}
+      className={empty && collapseWhenEmpty ? "sr-only" : `flex items-center gap-1.5 text-[13px] text-text-secondary ${className}`}
     >
-      {error && text && <Icon name="warning-circle" size={16} className="shrink-0 text-text" />}
-      <span className={error ? "font-medium text-text" : ""}>{text}</span>
+      {error && text && <Icon name="warning-circle" size={16} className="shrink-0 text-urgency-critical" />}
+      <span className={error ? "font-medium text-urgency-critical" : ""}>{text}</span>
     </p>
   );
 }

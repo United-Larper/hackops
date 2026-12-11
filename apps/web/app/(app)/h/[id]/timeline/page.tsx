@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/shell/page-header";
 import { Icon } from "@/components/icon";
-import { clockTime, isUrgent, sameDay, shortDate } from "@/lib/time";
+import { clockTime, countdown, isUrgent, sameDay, shortDate } from "@/lib/time";
 import { getWorkspace } from "@/lib/workspace";
 
 type Item = { at: string; label: string; detail?: string; kind: "event" | "task"; done?: boolean };
@@ -32,25 +32,35 @@ export default async function TimelineTab({ params }: { params: Promise<{ id: st
   const marker = nowAt === -1 ? items.length : nowAt;
 
   return (
-    <ol aria-label="Timeline, Malaysia time" className="relative ml-[7px] border-l-2 border-line pb-2">
-      {items.map((it, i) => (
-        <Row key={`${it.kind}-${it.at}-${i}`} it={it} now={now} past={i < marker} showDay={i === 0 || !sameDay(new Date(items[i - 1].at), new Date(it.at))}>
-          {i === marker && <NowRow now={now} />}
-        </Row>
-      ))}
-      {marker === items.length && <NowRow now={now} />}
-    </ol>
+    <section aria-labelledby="timeline-h" className="surface-card p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="timeline-h" className="font-display text-[17px] font-semibold text-text-primary">Event timeline · all times MYT</h2>
+        <span className="rounded-full bg-brand-soft px-2.5 py-0.5 font-mono text-[11px] font-medium text-brand-primary">
+          Now · {shortDate(now)} {clockTime(now)} MYT
+        </span>
+      </div>
+
+      <ol aria-label="Timeline, Malaysia time" className="divide-y divide-border-default">
+        {items.map((it, i) => (
+          <Row key={`${it.kind}-${it.at}-${i}`} it={it} now={now} past={i < marker} showDay={i === 0 || !sameDay(new Date(items[i - 1].at), new Date(it.at))}>
+            {i === marker && <NowRow now={now} />}
+          </Row>
+        ))}
+        {marker === items.length && <NowRow now={now} />}
+      </ol>
+    </section>
   );
 }
 
 function NowRow({ now }: { now: Date }) {
   return (
-    <li className="relative -ml-px flex items-center gap-3 py-3 pl-5" aria-current="time">
-      <span className="absolute top-1/2 -left-[9px] size-4 -translate-y-1/2 rounded-full border-2 border-ground bg-text" aria-hidden />
-      <span className="h-0.5 w-6 bg-text" aria-hidden />
-      <span className="font-display text-[17px] font-bold tracking-[0.05em] uppercase">Now</span>
-      <span suppressHydrationWarning className="font-display text-sm font-bold text-muted tabular-nums">
-        {shortDate(now)}, {clockTime(now)}
+    <li className="flex items-center gap-3 bg-urgency-critical-soft/60 px-3 py-2" aria-current="time">
+      <span className="size-2.5 shrink-0 rounded-full bg-urgency-critical" aria-hidden />
+      <span className="rounded-[4px] bg-urgency-critical px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.04em] text-text-inverse uppercase">
+        Now
+      </span>
+      <span suppressHydrationWarning className="font-mono text-[12px] font-medium text-urgency-critical tabular-nums">
+        {shortDate(now)} · {clockTime(now)} MYT
       </span>
     </li>
   );
@@ -61,22 +71,42 @@ function Row({ it, now, past, showDay, children }: { it: Item; now: Date; past: 
   return (
     <>
       {children}
-      <li className={`relative grid grid-cols-[92px_minmax(0,1fr)] gap-x-4 py-2.5 pl-5 sm:grid-cols-[120px_minmax(0,1fr)] ${past ? "text-muted" : ""}`}>
-        <span
-          className={`absolute top-[17px] -left-[6px] size-2.5 rounded-full ${it.kind === "event" ? "bg-text" : "border-2 border-line-strong bg-ground"} ${past ? "opacity-50" : ""}`}
-          aria-hidden
-        />
-        <span className="font-display leading-tight tabular-nums">
-          <span className={`block text-[15px] font-bold ${showDay ? "" : "sr-only"}`}>{shortDate(it.at)}</span>
-          <span className={`text-sm font-bold ${urgent ? "text-live-text" : ""}`}>{clockTime(it.at)}</span>
-        </span>
-        <span className="min-w-0">
-          <span className={`flex items-center gap-1.5 ${it.kind === "event" ? "font-semibold" : ""} ${it.done ? "line-through decoration-1" : ""}`}>
-            {it.done && <Icon name="check" size={14} label="Done" />}
+      <li className={`grid grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-3 sm:grid-cols-[160px_minmax(0,1fr)_auto] ${past ? "text-text-muted" : "text-text-primary"}`}>
+        <div className="flex items-center gap-2.5">
+          <span
+            className={`size-2 shrink-0 rounded-full ${
+              past || it.done ? "bg-check-pass" : urgent ? "bg-urgency-critical" : it.kind === "event" ? "bg-brand-primary" : "bg-border-strong"
+            }`}
+            aria-hidden
+          />
+          <span className="font-mono text-[12px] leading-tight tabular-nums">
+            <span className={showDay ? "font-medium" : "text-text-muted"}>{shortDate(it.at)}</span>{" "}
+            <span className={urgent ? "font-semibold text-urgency-critical" : ""}>{clockTime(it.at)}</span>
+          </span>
+        </div>
+
+        <div className="min-w-0">
+          <span className={`block truncate text-[14px] ${it.kind === "event" ? "font-semibold" : "font-medium"} ${it.done ? "line-through" : ""}`}>
             {it.label}
           </span>
-          <span className="block text-[13px] text-muted">{it.kind === "event" ? "Event date" : `Task · ${it.detail}`}</span>
-        </span>
+          <span className="block text-[12px] text-text-muted">{it.kind === "event" ? "Event milestone" : `Task · ${it.detail}`}</span>
+        </div>
+
+        <div>
+          {past || it.done ? (
+            <Icon name="check" size={16} className="text-check-pass" label="Passed" />
+          ) : (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                urgent ? "bg-urgency-critical text-text-inverse" : "bg-urgency-warning-soft text-urgency-warning"
+              }`}
+              suppressHydrationWarning
+            >
+              <Icon name={urgent ? "warning-circle" : "clock"} size={11} />
+              In {countdown(it.at, now)}
+            </span>
+          )}
+        </div>
       </li>
     </>
   );

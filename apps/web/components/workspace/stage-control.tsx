@@ -31,7 +31,7 @@ export function StageControl({ id, title, stage, decisionNote }: { id: string; t
         label={<>{STAGE_NAME[stage]} <Icon name="caret-down" size={14} /></>}
         ariaLabel={`Stage: ${STAGE_NAME[stage]}. Change stage`}
         heading="Move to"
-        buttonClass="min-h-10 border border-line-strong bg-panel px-3.5 hover:bg-panel-2"
+        buttonClass="min-h-9 border border-border-strong bg-bg-surface px-3.5 hover:bg-bg-sunken"
         items={TARGETS.filter((s) => s !== stage).map((s) => ({
           key: s,
           label: STAGE_NAME[s],

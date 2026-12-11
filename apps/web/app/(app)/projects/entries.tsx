@@ -21,25 +21,25 @@ export function Entries({ project, candidates }: { project: ProjectDetailDto; ca
     });
 
   return (
-    <section aria-labelledby="entries-h" className="flex flex-col gap-3 rounded-[10px] border border-line bg-panel px-5 py-4">
-      <h2 id="entries-h" className="font-display text-xl font-bold">Entered in</h2>
+    <section aria-labelledby="entries-h" className="surface-card flex flex-col gap-3 p-5">
+      <h2 id="entries-h" className="font-display text-[17px] font-semibold text-text-primary">Hackathon history</h2>
       {project.hackathons.length === 0 ? (
-        <p className="text-[15px] text-muted">Not linked to a hackathon yet. Link it below, or from a hackathon&apos;s Links &amp; submission tab.</p>
+        <p className="text-[14px] text-text-muted">Not linked to a hackathon yet. Link it below, or from a hackathon&apos;s Links &amp; submission tab.</p>
       ) : (
-        <ol className="divide-y divide-line">
+        <ol className="divide-y divide-border-default">
           {project.hackathons.map((h) => (
             <li key={h.id} className="flex items-center gap-3 py-2.5">
-              {h.stage === "submitted" || h.stage === "results" ? <ResultSquare result={h.result} /> : <span className="size-[22px] shrink-0" aria-hidden />}
+              {h.stage === "submitted" || h.stage === "results" ? <ResultSquare result={h.result} /> : <span className="size-6 shrink-0" aria-hidden />}
               <span className="min-w-0 flex-1">
-                <Link href={`/h/${h.id}`} className="block truncate font-semibold hover:underline">{h.title}</Link>
-                <span className="block text-[13px] text-muted">{STAGE_NAME[h.stage]}</span>
+                <Link href={`/h/${h.id}`} className="block truncate text-[14px] font-semibold text-text-primary hover:underline">{h.title}</Link>
+                <span className="block text-[12px] text-text-muted">{STAGE_NAME[h.stage]}</span>
               </span>
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => run(h.id, null, `Unlinked from ${h.title}.`)}
                 aria-label={`Unlink from ${h.title}`}
-                className="min-h-9 rounded-md px-2 text-sm font-semibold text-muted hover:bg-panel-2 hover:text-text disabled:opacity-50"
+                className="btn btn-ghost btn-sm"
               >
                 Unlink
               </button>
@@ -53,7 +53,7 @@ export function Entries({ project, candidates }: { project: ProjectDetailDto; ca
             const id = String(fd.get("hackathon"));
             run(id, project.id, `Linked to ${candidates.find((c) => c.id === id)?.title}.`);
           }}
-          className="flex flex-col gap-2 border-t border-line pt-3"
+          className="flex flex-col gap-2.5 border-t border-border-default pt-3"
         >
           <label className="field-label">
             Link to a hackathon
@@ -66,7 +66,7 @@ export function Entries({ project, candidates }: { project: ProjectDetailDto; ca
               ))}
             </select>
           </label>
-          <button disabled={pending} className="btn btn-secondary self-start">
+          <button disabled={pending} className="btn btn-secondary btn-sm self-start">
             Link project
           </button>
         </form>

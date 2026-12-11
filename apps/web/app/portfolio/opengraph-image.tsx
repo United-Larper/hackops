@@ -10,9 +10,9 @@ export const contentType = "image/png";
  * Barlow Condensed for the card. next/og can't read next/font's woff2, so ask Google Fonts for a TTF.
  * ponytail: fetched per render with the default face as the offline fallback; ship a TTF in the repo if previews must work offline.
  */
-async function condensed(): Promise<ArrayBuffer | null> {
+async function displayFont(): Promise<ArrayBuffer | null> {
   try {
-    const css = await (await fetch("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800", { cache: "force-cache" })).text();
+    const css = await (await fetch("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700", { cache: "force-cache" })).text();
     const url = css.match(/src: url\((.+?)\) format\('(?:truetype|opentype)'\)/)?.[1];
     return url ? await (await fetch(url, { cache: "force-cache" })).arrayBuffer() : null;
   } catch {
@@ -21,7 +21,7 @@ async function condensed(): Promise<ArrayBuffer | null> {
 }
 
 export default async function Image() {
-  const [font, data] = await Promise.all([condensed(), api<PortfolioDto>("/portfolio").catch(() => null)]);
+  const [font, data] = await Promise.all([displayFont(), api<PortfolioDto>("/portfolio").catch(() => null)]);
   // Only real entries count toward the tally: sample (demo) results are never presented as real.
   const entries = (data?.entries ?? []).filter((e) => !e.sample);
   const count = (r: string) => entries.filter((e) => e.result === r).length;
@@ -36,15 +36,15 @@ export default async function Image() {
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#0e0e0c", color: "#f4f4f1", padding: "64px 72px", fontFamily: font ? "Barlow Condensed" : undefined }}>
-        <div style={{ display: "flex", fontSize: 34, fontWeight: 800, letterSpacing: "0.02em" }}>
-          <span style={{ color: "#f4c21b" }}>HACK</span>OPS
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#121418", color: "#f4f2ec", padding: "64px 72px", fontFamily: font ? "Bricolage Grotesque" : undefined }}>
+        <div style={{ display: "flex", fontSize: 34, fontWeight: 700, letterSpacing: "-0.01em" }}>
+          <span style={{ color: "#d6ff3d" }}>Hack</span>Ops
         </div>
-        <div style={{ display: "flex", marginTop: "auto", fontSize: 96, fontWeight: 800, lineHeight: 0.95 }}>{data?.team?.name ?? "Hackathon portfolio"}</div>
-        <div style={{ display: "flex", marginTop: 18, fontSize: 40, fontWeight: 800, color: "#f4c21b" }}>{projects.join("  /  ") || "Projects, results and who built them"}</div>
-        <div style={{ display: "flex", marginTop: 28, paddingTop: 22, borderTop: "2px solid #2c2c28", fontSize: 30, color: "#d4d4cc" }}>{tally}</div>
+        <div style={{ display: "flex", marginTop: "auto", fontSize: 88, fontWeight: 700, lineHeight: 0.98 }}>{data?.team?.name ?? "Hackathon portfolio"}</div>
+        <div style={{ display: "flex", marginTop: 18, fontSize: 38, fontWeight: 700, color: "#d6ff3d" }}>{projects.join("  /  ") || "Projects, results and who built them"}</div>
+        <div style={{ display: "flex", marginTop: 28, paddingTop: 22, borderTop: "2px solid #33373f", fontSize: 28, color: "#9ca2ae" }}>{tally}</div>
       </div>
     ),
-    { ...size, fonts: font ? [{ name: "Barlow Condensed", data: font, weight: 800, style: "normal" }] : undefined },
+    { ...size, fonts: font ? [{ name: "Bricolage Grotesque", data: font, weight: 700, style: "normal" }] : undefined },
   );
 }

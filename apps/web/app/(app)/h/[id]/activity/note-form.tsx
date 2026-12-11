@@ -15,7 +15,7 @@ export function NoteForm({ hackathonId }: { hackathonId: string }) {
     <form
       ref={form}
       aria-label="Add a note"
-      className="flex flex-col gap-3 rounded-[10px] border border-line bg-panel p-4 sm:p-5"
+      className="surface-card flex flex-col gap-3 p-5"
       action={(fd) =>
         start(async () => {
           const kind = String(fd.get("kind"));
@@ -31,14 +31,14 @@ export function NoteForm({ hackathonId }: { hackathonId: string }) {
         <textarea name="text" required rows={3} maxLength={3900} placeholder="A decision, a blocker, an idea…" className="field" />
       </label>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <label className="flex flex-col gap-1 text-[12px] font-medium text-text-muted">
           Kind
           <select name="kind" className="field w-auto">
             {KINDS.map((k) => <option key={k}>{k}</option>)}
           </select>
         </label>
-        <button disabled={pending} className="btn btn-secondary">
-          {pending ? "Posting" : "Post note"}
+        <button disabled={pending} className="btn btn-primary">
+          {pending ? "Posting…" : "Post note"}
         </button>
         <StatusMessage text={error || null} error={Boolean(error)} collapseWhenEmpty className="font-medium" />
       </div>

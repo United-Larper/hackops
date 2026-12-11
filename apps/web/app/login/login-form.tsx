@@ -17,20 +17,51 @@ export function LoginForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       <label className="field-label">
         Email
-        <input name="email" type="email" required autoComplete="username" autoFocus maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} className="field min-h-11" />
+        <input
+          name="email"
+          type="email"
+          required
+          autoComplete="username"
+          autoFocus
+          maxLength={200}
+          placeholder="you@team.my"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="field min-h-11"
+        />
       </label>
       <label className="field-label">
         Password
-        <input name="password" type="password" required autoComplete="current-password" maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} className="field min-h-11" />
+        <input
+          name="password"
+          type="password"
+          required
+          autoComplete="current-password"
+          maxLength={200}
+          placeholder="••••••••••••"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="field min-h-11"
+        />
       </label>
       {state.needCode && (
         <label className="field-label">
           Code from your authenticator app
-          <input name="code" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} className="field min-h-11 tracking-[0.2em] tabular-nums" />
+          <input
+            name="code"
+            required
+            autoFocus
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9 ]{6,7}"
+            maxLength={7}
+            placeholder="000 000"
+            className="field min-h-11 font-mono tracking-[0.2em] tabular-nums"
+          />
         </label>
       )}
-      <button disabled={pending} className="btn btn-primary min-h-11 text-[15px]">
-        {pending ? "Signing in" : "Sign in"}
+      <button disabled={pending} className="btn btn-primary min-h-11 w-full text-[14px]">
+        {pending ? "Signing in…" : "Sign in"}
       </button>
       <StatusMessage text={state.error} error={Boolean(state.error)} collapseWhenEmpty className="font-medium" />
     </form>
