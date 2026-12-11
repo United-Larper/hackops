@@ -4,7 +4,7 @@ import { currentSession } from "./auth";
 import type { PrismaService } from "./prisma.service";
 import type { Prisma } from "./generated/prisma/client";
 
-type Tx = Prisma.TransactionClient;
+export type Tx = Prisma.TransactionClient;
 
 /** Every change to a hackathon leaves a line in its activity feed, written in the same transaction, under whoever is signed in. */
 export function logActivity(tx: Tx, hackathonId: string, text: string, kind: "change" | "note" = "change") {

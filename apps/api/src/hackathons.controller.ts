@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Param, Patch, Post, Put, Query, ServiceUnavailableException } from "@nestjs/common";
 import {
   BOARD_STAGES,
   BoardQuery,
@@ -24,10 +24,10 @@ import {
 } from "@hackops/shared";
 import { ZodPipe } from "./common/zod.pipe";
 import type { Prisma } from "./generated/prisma/client";
-import { HACKATHON_INCLUDE, WORKSPACE_INCLUDE, toHackathonDto, toTaskDto, toWorkspaceDto, tracksOf } from "./mappers";
+import { AGENT_TASK_INCLUDE, HACKATHON_INCLUDE, TASK_INCLUDE, WORKSPACE_INCLUDE, toAgentTaskDto, toHackathonDto, toTaskDto, toWorkspaceDto, tracksOf } from "./mappers";
 import { PrismaService } from "./prisma.service";
 import { currentSession } from "./auth";
-import { changeStage, logActivity } from "./stage";
+import { changeStage, logActivity, type Tx } from "./stage";
 import { cachedWinners, fetchDevpostTracks, pastWinners } from "./intel/past-winners";
 import { SubmissionCheckService } from "./intel/submission-check";
 
@@ -45,6 +45,29 @@ function regionWhere(region?: Region): Prisma.HackathonWhereInput {
   if (region === "malaysia") return { mode: { not: "online" }, country: "Malaysia" };
   if (region === "overseas") return { mode: { not: "online" }, OR: [{ country: null }, { country: { not: "Malaysia" } }] };
   return {};
+}
+
+/**
+ * Blockers must be tasks on the same hackathon, and can't make tasks wait on each other in a loop.
+ * `taskId` is null for a new task: nothing can wait on it yet, so it can't close a loop.
+ */
+async function checkBlockers(tx: Tx, hackathonId: string, taskId: string | null, ids: string[]) {
+  if (!ids.length) return;
+  // ponytail: loads the hackathon's whole task graph; fine for the tens of tasks a hackathon has.
+  const tasks = await tx.task.findMany({ where: { hackathonId }, select: { id: true, blockedBy: { select: { id: true } } } });
+  const edges = new Map(tasks.map((t) => [t.id, t.blockedBy.map((b) => b.id)]));
+  if (ids.some((b) => !edges.has(b))) throw new BadRequestException("A task can only wait on tasks of the same hackathon");
+  if (!taskId) return;
+  // Walk what the new blockers wait on; reaching this task means a loop.
+  const seen = new Set<string>();
+  const stack = [...ids];
+  while (stack.length) {
+    const next = stack.pop()!;
+    if (next === taskId) throw new BadRequestException("That would make tasks wait on each other in a loop");
+    if (seen.has(next)) continue;
+    seen.add(next);
+    stack.push(...(edges.get(next) ?? []));
+  }
 }
 
 /** Where a hackathon came from is fixed once it's stored. */
@@ -227,9 +250,14 @@ export class HackathonsController {
 
   @Post(":id/tasks")
   async addTask(@Param("id") id: string, @Body(new ZodPipe(TaskInput)) body: TaskInput) {
+    const { blockedByIds, ...fields } = body;
     return this.db.$transaction(async (tx) => {
+      await checkBlockers(tx, id, null, blockedByIds);
       const order = await tx.task.count({ where: { hackathonId: id } }); // new tasks go last; only the template sets order otherwise
-      const task = await tx.task.create({ data: { ...body, order, hackathonId: id }, include: { assignee: true } });
+      const task = await tx.task.create({
+        data: { ...fields, order, hackathonId: id, blockedBy: { connect: blockedByIds.map((b) => ({ id: b })) } },
+        include: TASK_INCLUDE,
+      });
       await logActivity(tx, id, `Task added: ${task.title}`);
       return toTaskDto(task);
     });
@@ -237,12 +265,49 @@ export class HackathonsController {
 
   @Patch(":id/tasks/:taskId")
   async updateTask(@Param("id") id: string, @Param("taskId") taskId: string, @Body(new ZodPipe(TaskPatch)) body: TaskPatch) {
+    const { blockedByIds, ...fields } = body;
     return this.db.$transaction(async (tx) => {
       const before = await tx.task.findUniqueOrThrow({ where: { id: taskId, hackathonId: id } });
-      const task = await tx.task.update({ where: { id: taskId }, data: body, include: { assignee: true } });
+      if (blockedByIds) await checkBlockers(tx, id, taskId, blockedByIds);
+      const task = await tx.task.update({
+        where: { id: taskId },
+        data: { ...fields, ...(blockedByIds && { blockedBy: { set: blockedByIds.map((b) => ({ id: b })) } }) },
+        include: TASK_INCLUDE,
+      });
       if (body.status && body.status !== before.status) await logActivity(tx, id, `Task "${task.title}" moved to ${body.status}`);
       else await logActivity(tx, id, `Task "${task.title}" updated`);
       return toTaskDto(task);
+    });
+  }
+
+  /**
+   * Take a task: `todo` → `doing`, assigned to me. For coding agents picking from the open pool (GET /me/next-tasks).
+   * The update only matches a task that is still `todo` and unassigned or mine, in one statement, so of two agents
+   * claiming at once exactly one wins and the other gets 409.
+   */
+  @Post(":id/tasks/:taskId/claim")
+  @HttpCode(200)
+  async claim(@Param("id") id: string, @Param("taskId") taskId: string) {
+    const me = currentSession()!.memberId; // the auth middleware guarantees a session here
+    return this.db.$transaction(async (tx) => {
+      const task = await tx.task.findUniqueOrThrow({
+        where: { id: taskId, hackathonId: id },
+        include: {
+          assignee: { select: { name: true } },
+          blockedBy: { select: { title: true, status: true } },
+          hackathon: { select: { assignments: { where: { memberId: me }, select: { memberId: true } } } },
+        },
+      });
+      if (!task.hackathon.assignments.length) throw new ForbiddenException("You're not on this hackathon's team");
+      const waiting = task.blockedBy.filter((b) => b.status !== "done");
+      if (waiting.length) throw new ConflictException(`Still waiting on: ${waiting.map((b) => b.title).join(", ")}`);
+      const { count } = await tx.task.updateMany({
+        where: { id: taskId, status: "todo", OR: [{ assigneeId: null }, { assigneeId: me }] },
+        data: { status: "doing", assigneeId: me },
+      });
+      if (count !== 1) throw new ConflictException(task.status === "done" ? "That task is already done" : `Already taken${task.assignee ? ` by ${task.assignee.name}` : ""}`);
+      await logActivity(tx, id, `Task "${task.title}" claimed`);
+      return toAgentTaskDto(await tx.task.findUniqueOrThrow({ where: { id: taskId }, include: AGENT_TASK_INCLUDE }));
     });
   }
 

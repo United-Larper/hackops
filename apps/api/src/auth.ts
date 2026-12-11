@@ -66,6 +66,9 @@ export const newToken = () => randomBytes(32).toString("base64url");
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("base64url");
 export const SESSION_DAYS = 14;
 
+/** The public address people and agents use: the web app's, which forwards API paths it rewrites (next.config.ts). */
+export const siteUrl = () => (process.env.SITE_URL ?? "http://localhost:3200").replace(/\/+$/, "");
+
 /** Routes anyone may call. Each needs a reason: adding one here makes it reachable without signing in. */
 const PUBLIC = new Set([
   "GET /health", // liveness
@@ -81,7 +84,7 @@ export async function fillTokenOwner(db: PrismaService, token: unknown): Promise
   return (await db.memberSecret.findUnique({ where: { fillToken: token }, select: { memberId: true } }))?.memberId ?? null;
 }
 
-const als = new AsyncLocalStorage<{ memberId: string; tokenHash: string }>();
+const als = new AsyncLocalStorage<{ memberId: string; tokenHash: string; grantId: string | null }>();
 /** The signed-in member for this request, or undefined (public routes, cron jobs, the seed). */
 export const currentSession = () => als.getStore();
 
@@ -95,12 +98,14 @@ export class AuthMiddleware implements NestMiddleware {
 
     const token = /^Bearer ([\w-]{20,200})$/.exec(req.headers.authorization ?? "")?.[1];
     const tokenHash = token ? sha256(token) : null;
-    const session = tokenHash ? await this.db.session.findUnique({ where: { tokenHash }, select: { memberId: true, expiresAt: true } }) : null;
+    const session = tokenHash ? await this.db.session.findUnique({ where: { tokenHash }, select: { memberId: true, expiresAt: true, grantId: true } }) : null;
     if (!tokenHash || !session || session.expiresAt <= new Date()) {
       if (session) await this.db.session.delete({ where: { tokenHash: tokenHash! } }).catch(() => undefined);
+      // A coding agent learns from this header where to sign in (MCP authorization: protected resource metadata).
+      if (path === "/mcp") res.setHeader("www-authenticate", `Bearer resource_metadata="${siteUrl()}/.well-known/oauth-protected-resource/mcp"`);
       res.status(401).json({ statusCode: 401, message: "Sign in to continue" });
       return;
     }
-    als.run({ memberId: session.memberId, tokenHash: tokenHash }, next);
+    als.run({ memberId: session.memberId, tokenHash, grantId: session.grantId }, next);
   }
 }

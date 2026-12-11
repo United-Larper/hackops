@@ -1,114 +1,83 @@
-# Connecting Claude & Gemini to HackOps (MCP & Skill)
+# Connecting a coding agent to HackOps
 
-Instead of putting a paid LLM API key inside HackOps, you can connect your own **Claude** or **Gemini** client directly to HackOps via the local **MCP server** (`@hackops/mcp`) and the **Skill** (`.agents/skills/hackops-add-hackathon/SKILL.md`).
+Work on your hackathons from Claude Code (or another agent that speaks MCP): catch up on what teammates did, pick an open task, claim it, finish it with a handoff note, assign people and move stages. Your agent signs in as you, so everything it does shows in the activity log under your name.
 
-Paste any hackathon link into your chat, and your assistant will open/scrape the page, extract the title, prize pool, deadlines, format, and tracks, and save it to HackOps via `POST /hackathons`.
+HackOps serves this at `https://<your HackOps address>/mcp`. Locally that's `http://localhost:3200/mcp` (`pnpm dev` from the repo root).
 
-## 1. Build HackOps & the MCP server
-
-From the repo root:
-
-```bash
-pnpm install
-pnpm --filter @hackops/shared build
-pnpm --filter @hackops/mcp build
-```
-
-Make sure HackOps API is running locally (default `http://127.0.0.1:4000`):
-
-```bash
-pnpm dev
-```
-
-### Credentials
-
-Every write to HackOps requires a signed-in member session:
-
-- **Option A (email + password):** set `HACKOPS_EMAIL` and `HACKOPS_PASSWORD`. The MCP server signs in via `POST /auth/login` and refreshes automatically.
-- **Option B (session token, needed if 2FA / two-step sign-in is enabled):** log in once via `POST /auth/login` and set `HACKOPS_TOKEN`.
-
----
-
-## 2. Connect your AI client
-
-### Claude Desktop (local stdio MCP)
-
-Edit your Claude Desktop config (`%APPDATA%\Claude\claude_desktop_config.json` on Windows, `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
-
-```json
-{
-  "mcpServers": {
-    "hackops": {
-      "command": "node",
-      "args": ["C:/Users/adamamzar/Documents/personal/hackops/apps/mcp/dist/index.js"],
-      "env": {
-        "HACKOPS_API_URL": "http://127.0.0.1:4000",
-        "HACKOPS_WEB_URL": "http://localhost:3200",
-        "HACKOPS_EMAIL": "you@example.com",
-        "HACKOPS_PASSWORD": "your-password"
-      }
-    }
-  }
-}
-```
-
-Restart Claude Desktop. You will see the `hackops` tools (`inspect_hackathon_url`, `add_hackathon`, `update_hackathon`, `list_hackathons`, `list_categories`).
-
-### Claude.ai Web (Custom Connector via Streamable HTTP)
-
-Claude.ai's web **Connectors** feature connects to remote **Streamable HTTP** MCP URLs over HTTPS:
-
-1. Start the MCP server in HTTP mode with a shared secret:
-   ```bash
-   MCP_AUTH_TOKEN="choose-a-strong-random-token" HACKOPS_EMAIL="you@example.com" HACKOPS_PASSWORD="your-password" pnpm --filter @hackops/mcp start:http
-   ```
-   This listens on `http://127.0.0.1:4100/mcp`.
-2. Expose it over HTTPS with a tunnel (for example `cloudflared tunnel --url http://127.0.0.1:4100`).
-3. In Claude.ai → **Settings → Connectors → Add custom connector**, paste `https://<your-tunnel-domain>/mcp` and configure the bearer token (`MCP_AUTH_TOKEN`).
+## Connect
 
 ### Claude Code
 
 ```bash
-claude mcp add hackops \
-  -e HACKOPS_API_URL=http://127.0.0.1:4000 \
-  -e HACKOPS_WEB_URL=http://localhost:3200 \
-  -e HACKOPS_EMAIL=you@example.com \
-  -e HACKOPS_PASSWORD=your-password \
-  -- node C:/Users/adamamzar/Documents/personal/hackops/apps/mcp/dist/index.js
+claude mcp add --transport http hackops https://<your HackOps address>/mcp
 ```
 
-### Gemini CLI & Antigravity (stdio MCP + Skill)
+Then in Claude Code run `/mcp`, pick **hackops** and choose **Authenticate**. A browser opens on HackOps: sign in as usual (password, and your authenticator code if you turned two-step on), then choose **Connect**. The browser goes back to Claude Code and you're done. Settings in HackOps shows the same command with your address filled in.
 
-- **Skill:** `.agents/skills/hackops-add-hackathon/SKILL.md` is discovered automatically when you open this repository in Antigravity or Gemini CLI.
-- **MCP (Antigravity):** add to `~/.gemini/config/mcp_config.json` (or **MCP Servers** settings):
-  ```json
-  {
-    "mcpServers": {
-      "hackops": {
-        "command": "node",
-        "args": ["C:/Users/adamamzar/Documents/personal/hackops/apps/mcp/dist/index.js"],
-        "env": {
-          "HACKOPS_API_URL": "http://127.0.0.1:4000",
-          "HACKOPS_WEB_URL": "http://localhost:3200",
-          "HACKOPS_EMAIL": "you@example.com",
-          "HACKOPS_PASSWORD": "your-password"
-        }
-      }
-    }
-  }
-  ```
-- **MCP (Gemini CLI):** add the same `hackops` entry under `mcpServers` in `~/.gemini/settings.json`.
-- **Note on Gemini web (`gemini.google.com`):** consumer Gemini web chat does not currently support custom MCP connectors; use **Gemini CLI** or **Antigravity** (both sign in with your Google/Gemini subscription—no Gemini API key needed).
+### Claude Desktop and claude.ai
 
----
+**Settings → Connectors → Add custom connector**, paste the `/mcp` address, and connect. The same HackOps sign-in and approval page opens.
 
-## 3. Available MCP Tools
+### Other agents
 
-| Tool | Purpose |
+Any client that supports remote MCP servers over Streamable HTTP with OAuth connects the same way: give it the `/mcp` address and let it open the browser to sign in. claude.ai and other cloud clients need the hosted address; they can't reach `localhost`.
+
+Nothing secret goes in any agent's settings: no password, no token. Access tokens last an hour and renew themselves; an agent that hasn't been used for 30 days has to sign in again.
+
+### Disconnecting
+
+HackOps **Settings → Coding agents** lists every agent you've connected, with **Disconnect**. Changing your password or turning on two-step sign-in also disconnects all of them.
+
+## Working with it
+
+Two prompts come with the server, so there's nothing else to install. In Claude Code they're slash commands:
+
+- `/mcp__hackops__start`: reads this repo's git remote, gives you a briefing (what teammates did since you last asked, what's newly open, what's due in 48 hours), suggests the next task, claims it, and reads the handoff notes.
+- `/mcp__hackops__finish`: marks your task done, posts a short handoff note with the commit or PR link, and shows what's open next.
+
+How tasks flow between teammates' agents:
+
+- A task can **wait on** other tasks of the same hackathon (set it in the task's edit dialog, or with `update_task`). It isn't offered or claimable until they're all done.
+- `next_tasks` offers tasks that are `todo`, unblocked, and unassigned or already yours, on the hackathons you're on (Registered or Building). With your repo's remote it shows that hackathon first; link the repo on the hackathon's project for that.
+- `claim_task` sets a task to `doing` and assigns it to you. If two agents claim the same task at once, exactly one gets it; the other is told it's already taken and picks another.
+- Updates arrive when your agent asks (at the start of a session and after each finished task). They aren't pushed into a running session.
+
+## Tools
+
+| Tool | What it does |
 |---|---|
-| `inspect_hackathon_url` | Safely fetches a public hackathon link (SSRF-guarded), extracts Devpost API/HTML prizes, JSON-LD `Event`, OpenGraph meta tags, clean text, and checks the current DB for duplicates (`duplicateCheck`). |
-| `check_duplicate_hackathon` | Checks the current HackOps DB for exact or possible duplicate hackathons (by URL, `sourceId`, normalized title, or similar title/date) before adding. |
-| `add_hackathon` | Checks the current DB for duplicates first, then validates fields with `@hackops/shared` (`HackathonInput`) and calls `POST /hackathons`. Blocks exact duplicates and pauses on possible fuzzy duplicates (`needsConfirmation`) unless `confirmNotDuplicate: true`. |
-| `update_hackathon` | Calls `PATCH /hackathons/:id` to update deadlines, prize pool, tracks, or notes. |
-| `list_hackathons` | Searches/lists hackathons (`GET /hackathons`) to check if an event is already tracked. |
-| `list_categories` | Lists valid HackOps category slugs. |
+| `briefing` | What changed on your hackathons since this agent last asked, what's open for you, what's due soon |
+| `next_tasks` | Tasks you can start now |
+| `claim_task` | Take a task (`doing`, assigned to you) |
+| `hackathon_overview` | Deadlines, team with member ids, every task with its blockers, the latest handoff notes |
+| `update_task` | Status, title, assignee, due date, or what it waits on |
+| `add_task` | A new task, optionally waiting on others |
+| `post_note` | A handoff note on the hackathon |
+| `list_members` | Member ids, names, skills and preferred roles |
+| `set_team` | Replace a hackathon's lineup (you must be in it; you become accountable) |
+| `move_stage` | Move a hackathon to another stage (Registered adds the standard tasks; Results needs a result) |
+| `inspect_hackathon_url` | Fetch a public hackathon page and extract its details, checking for duplicates |
+| `check_duplicate_hackathon` | Check HackOps for a hackathon that's already tracked |
+| `add_hackathon` | Add a hackathon (blocks exact duplicates, asks about likely ones) |
+| `update_hackathon` | Change a hackathon's dates, prize, tracks or details |
+| `list_hackathons` | Search the hackathons in HackOps |
+| `list_categories` | The category slugs HackOps uses |
+
+Tools return only what an agent needs. Member contact and sign-up details, decision notes, retro text and results never reach it, because an agent's output ends up in commits, pull requests and chat logs.
+
+The intake skill for people working inside this repo stays in `.agents/skills/hackops-add-hackathon/`.
+
+## Local development (stdio)
+
+For an agent that can't connect to a remote server, or to work on the tools themselves against a local API:
+
+```bash
+pnpm --filter @hackops/shared build && pnpm --filter @hackops/mcp build
+HACKOPS_API_URL=http://127.0.0.1:4000 HACKOPS_TOKEN=<a session token of your own> node apps/mcp/dist/index.js
+```
+
+`HACKOPS_TOKEN` is for a local API only. Never put a password, or a token for the hosted HackOps, in an environment variable or an MCP config file.
+
+## How it works
+
+The API serves `/mcp` (stateless Streamable HTTP, JSON answers) and the OAuth endpoints (`/.well-known/oauth-*`, `/register`, `/authorize`, `/token`, `/revoke`) through the MCP SDK's `mcpAuthRouter`; the web app forwards those paths to it, and approval happens on the web app's `/connect` page. Design and decisions: [phases/16-agent-mcp.md](phases/16-agent-mcp.md).
