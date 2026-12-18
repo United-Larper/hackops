@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "bricolage grotesque",
+        "createdAt": "2026-12-11T10:19:34.407Z",
+        "reason": "Figma UI redesign (WIx5eSHLG3FCHeplTZM1OO) requested by user uses Bricolage Grotesque"
+      }
+    ]
+  }
+}

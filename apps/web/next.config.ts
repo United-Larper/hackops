@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+const API_URL = (process.env.API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
 const HTTPS = (process.env.SITE_URL ?? "").startsWith("https:");
 
 // The script policy (with its per-request nonce) is set on pages in proxy.ts; these go on every response.
