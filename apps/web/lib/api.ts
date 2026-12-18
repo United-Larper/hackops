@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE } from "./session-cookie";
 
-export const API_URL = process.env.API_URL ?? "http://localhost:4000";
+export const API_URL = (process.env.API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
 
 export { SESSION_COOKIE };
 
@@ -21,12 +21,18 @@ export class ApiError extends Error {
  */
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const proxySecret = process.env.INTERNAL_PROXY_SECRET?.trim();
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       cache: "no-store",
       ...init,
-      headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }), ...init?.headers },
+      headers: {
+        "content-type": "application/json",
+        ...(token && { authorization: `Bearer ${token}` }),
+        ...(proxySecret && { "x-proxy-secret": proxySecret }),
+        ...init?.headers,
+      },
     });
   } catch {
     throw new ApiError(503, "The HackOps API isn't reachable. Start it with pnpm dev from the repo root.");
